@@ -1,7 +1,9 @@
+import {village,loadTown} from './village.js'
+import {loadHeroes} from './wardrobe.js'
 import * as T from 'three'
 import {games,colors,lane} from './game.js'
 import {custom} from './wardrobe.js'
-const r=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
+const r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
 r.setPixelRatio(Math.min(1.6,devicePixelRatio))
 const cam=new T.OrthographicCamera(),mats={},geos={}
 let scene,world,dynamic,actors,base,host,old='',live=false
@@ -15,7 +17,7 @@ const box=(a,...p)=>mesh(a,'cube',...p),ball=(a,c,x,y,z,w,h=w,d=w)=>mesh(a,'ball
 const white='#fff9db',navy='#272445',gold='#ffbb24'
 function avatar(i,p){
  let c=colors[i],a=group(world),b=group(a),suit=[c,navy,'#faf1cb','#38a69a'][p.look%4]||c
- disc(a,'#244276',0,.038,0,1,.018,.68)
+ disc(a,'#244276',0,.038,0,1,.018,.68).material= mats.shade??=new T.MeshBasicMaterial({color:'#27194b',transparent:true,opacity:.38,depthWrite:false})
  let body=group(b)
  ball(body,suit,0,.63,0,.83,.89,.63);ball(body,c,0,.94,0,.91,.22,.78)
  ball(body,c,0,1.3,0,1.06,1.03,1.02);ball(body,navy,0,1.28,-.21,1.02,.76,.79)
@@ -33,12 +35,37 @@ function avatar(i,p){
  if(skin)body.visible=false
  return {a,b,limbs,skin}
 }
+function surface(g,c){
+ if(mats['floor'+g])return mats['floor'+g]
+ let el=document.createElement('canvas');el.width=1024;el.height=704
+ let ctx=el.getContext('2d');ctx.fillStyle=c;ctx.fillRect(0,0,1024,704)
+ if([9,10].includes(g)){
+ for(let i=0;i<32;i++)for(let j=-1;j<5;j++){
+  ctx.fillStyle='hsla(33,90%,'+(50+Math.random()*26)+'%,'+(g===9?.86:.43)+')'
+  ctx.fillRect(32*i,j*160+(i%3)*50,31,159)
+ }
+ }else if(g===8){
+ ctx.fillStyle='#278bd6';ctx.fillRect(0,0,1024,704)
+ ctx.fillStyle='#2377bc';ctx.fillRect(0,0,1024,90);ctx.fillRect(0,614,1024,90)
+ ctx.fillStyle='white';for(let y of [90,611])ctx.fillRect(25,y,973,4);ctx.fillRect(260,351,505,4)
+ }else if(g===6){
+ for(let i=0;i<12;i+=2){ctx.fillStyle='#00503329';ctx.fillRect(i*85,0,85,704)}
+ }else if(g===7){
+ ctx.fillStyle='#c67a3d38';for(let i=0;i<2400;i++)ctx.fillRect(Math.random()*1024,Math.random()*704,Math.random()*7,2)
+ }else{
+ for(let i=0;i<16;i++)for(let j=0;j<11;j++){ctx.fillStyle=(i+j)%2?'#ffffff14':'#14336a0e';ctx.fillRect(i*64,j*64,63,63)}
+ }
+ for(let i=0;i<90000;i++){ctx.fillStyle=i%2?'#112b5b14':'#ffffff1c';ctx.fillRect(Math.random()*1024,Math.random()*704,2,2)}
+ let shade=ctx.createRadialGradient(512,320,152,512,352,625);shade.addColorStop(0,'#ffffff13');shade.addColorStop(1,'#19135249');ctx.fillStyle=shade;ctx.fillRect(0,0,1024,704)
+ let tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ return mats['floor'+g]=new T.MeshBasicMaterial({map:tex})
+}
 function board(g,n){
  let c=['#7264d8','#465eb3','#7660b0','#466f98','#2aaf93','#f3b985','#36af79','#ffd282','#46b898','#ec9666','#8067c1'][g]
  const edge='#213865'
- if(g===0){disc(world,edge,0,-.48,0,11.8,.85);disc(world,c,0,-.09,0,11.6,.2);ring(world,gold,0,.04,0,11.3);ring(world,white,0,.032,0,4)}
+ if(g===0){disc(world,edge,0,-.48,0,11.8,.85);disc(world,c,0,-.09,0,11.6,.2).material=surface(g,c);ring(world,gold,0,.04,0,11.3);ring(world,white,0,.032,0,4)}
  else{
- box(world,edge,0,-.54,0,16.75,1,11.75);box(world,c,0,-.1,0,16.5,.24,11.5)
+ box(world,edge,0,-.54,0,16.75,1,11.75);box(world,c,0,-.1,0,16.5,.24,11.5).material=surface(g,c)
  for(let k of [-1,1]){box(world,white,0,.038,k*5.42,15.9,.025,.09);box(world,white,k*7.9,.038,0,.09,.025,10.9)}
  if(g===6||g===8||g===7)box(world,white,0,.04,0,.12,.04,11)
  if(g===6){ring(world,white,0,.05,0,4);for(let k of [-1,1]){for(let j of [-1,1])box(world,colors[k>0?1:0],k*7.97,1,j*2,.2,2,.2);box(world,white,k*7.97,2,0,.18,.18,4.2);box(world,white,k*6.2,.04,0,.09,.03,5.35);for(let j of [-1,1])box(world,white,k*7,.04,j*2.65,1.65,.03,.1)}}
@@ -52,40 +79,60 @@ function board(g,n){
  }
  if(g===9){disc(world,navy,0,1.48,-5,.2,3);box(world,white,0,2.95,-4.85,2.65,1.7,.16);box(world,'#e45038',0,2.8,-4.75,1.25,.68,.08);ring(world,navy,0,2.5,-4,1.5);ring(world,white,0,.04,-3,3.7)}
  }
- for(let k of [-1,1])for(let j=-3;j<=3;j++){
-  let x=j*2.7,z=k*7.4
-  box(world,'#eef6ff',x,-.56,z,2.56,1.2,1.7)
-  for(let l=-1;l<=1;l++){let y=.42+Math.random()*.22;ball(world,[gold,'#f86877','#4c6dd8','#25cda0'][Math.floor(Math.random()*4)],x+l*.71,y,z,.64,.8,.62);if(k<0)for(let a of [-1,1])ball(world,navy,x+l*.71+a*.105,y+.06,z+.29,.065,.13,.06)}
- }
- for(let x of [-10,10])for(let z of [-6,-2,2,6]){
-  disc(world,'#157a8a',x,-.55,z,2.1,1.4);disc(world,'#69d9aa',x,.18,z,2.1,.18);disc(world,'#986351',x,1.18,z,.27,2)
-  for(let i=0;i<7;i++){let a=i*6.283/7;let leaf=ball(world,i%2?'#1eb081':'#8edb69',x+.66*Math.sin(a),2.2,z+.66*Math.cos(a),.66,.36,1.89);leaf.rotation.y=a}
- }
 }
 function food(par,k,x,y,z){ball(par,['', '#ff3d3d','#ffd33c','#64e54d','#fff7d0'][k],x,y,z,.79,k===4?.29:.73);if(k!==4)ball(par,'#197748',x,y+.35,z,.3,.17,.27);else ball(par,'#fa8844',x,y+.15,z,.55,.28,.54)}
-function init(s,parent,key){
+let floating,cloudFx=[]
+export const ready=Promise.all([loadHeroes(),loadTown()]).then(()=>{invalidate()})
+function init(s,parent,key,playing){
  for(let actor of actors||[])if(actor.skin)actor.b.traverse(o=>{if(o.isMesh&&o.material.map){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}})
  old=key;host=parent;parent.append(r.domElement)
- scene=new T.Scene();scene.background=new T.Color('#75dafa');scene.add(new T.HemisphereLight(0xfffbf3,0xffecff,2.12))
+ scene=new T.Scene();scene.add(new T.HemisphereLight(0xfffbf3,0xffecff,2.12))
  let sun=new T.DirectionalLight(0xfff2d9,2.05);sun.position.set(-4,10,6);scene.add(sun)
- world=group(scene);dynamic=group(world);board(s.g,s.p.length)
+ world=group(scene);dynamic=group(world);floating=village(world,!playing);cloudFx=[]
+ if(playing)board(s.g,s.p.length)
+ else for(let i=0;i<22;i++)cloudFx.push(ball(floating,'#c7faff',0,0,0,.105))
  actors=s.p.map((p,i)=>avatar(i,p))
 }
 export function invalidate(){old=''}
 export function draw(s,parent,playing){
  let key=[s.g,playing,s.p.map(p=>[p.look,p.blade,p.wings,p.id].join(':')).join('/')].join('-')
- if(old!==key)init(s,parent,key)
+ if(old!==key)init(s,parent,key,playing)
  let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return
  if(w!==r.domElement.clientWidth||h!==r.domElement.clientHeight)r.setSize(w,h)
- let aspect=w/h,half=playing?Math.max(7.45,9.15/aspect):Math.max(5.65,8/aspect)
+ let aspect=w/h,half=playing?Math.max(8.25,9.7/aspect):Math.max(10.1,15.9/aspect)
  cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half
- cam.position.set(playing?0:Math.sin(s.t*.43)*4,playing?21:17,playing?18:19);cam.lookAt(0,.28,0);cam.updateProjectionMatrix()
+ if(playing){cam.position.set(s.g===7||s.g===8?3.6:0,20,20);cam.lookAt(0,.3,0)}
+ else{cam.position.set(Math.sin(s.t*.29)*3.5,14,29);cam.lookAt(0,.85,0)}
+ cam.updateProjectionMatrix()
  dynamic.clear()
  const g=s.g,t=s.t
+ if(!playing){
+  world.position.y=Math.sin(t*1.05)*.2
+  cloudFx.forEach((o,i)=>{let a=i*2.399,f=(t*1.2+i*.18)%1;o.position.set(Math.cos(a)*1.45*f,.86+Math.sin(f*3.14)*1.82,-3+Math.sin(a)*1.45*f)})
+  for(let p of s.p){
+   const {a,b,skin}=actors[p.i]
+   const off=p.i-(s.p.length-1)/2
+   a.position.set(off*(s.p.length>2?2.21:3.4),.4,2.65)
+   a.scale.setScalar(s.p.length>2?1.6:2.1)
+   b.rotation.y=Math.PI+Math.sin(t*.93+p.i)*.17-off*.2
+   if(skin)skin(t+p.i*.6,false)
+   ring(dynamic,colors[p.i],a.position.x,.445,2.65,a.scale.x*1.42)
+  }
+  r.render(scene,cam);return
+ }
  for(let p of s.p){
  let {a,b,limbs,skin}=actors[p.i],c=colors[p.i];a.position.set(p.x,0,p.z);b.rotation.y=p.angle;b.position.y=p.y+.045+(p.run?.09*Math.abs(Math.sin(t*12)):Math.sin(t*3)*.023)
- b.rotation.z=p.hit>0?.4:0
+ b.rotation.z=p.hit>0?.4:p.flash>0?Math.sin(p.flash*16)*.24:0;b.rotation.x=p.flash>0?-.23:0
  if(skin)skin(Math.max(0,t),p.run)
+ if(g===8||g===7||g===10||g===6||g===9){
+ let swing=Math.max(0,p.flash)*5
+ if(g===8){let arm=group(dynamic,p.x,p.y+.92,p.z)
+ arm.rotation.y=(p.i%2?1:-1)*(1.4+swing*2.1)
+ box(arm,navy,0,0,-.63,.1,.1,.68)
+ let hoop=mesh(arm,'ring',gold,0,0,-1.26,.78,.96,.85);hoop.rotation.y=1.57
+ for(let j=-2;j<=2;j++)box(arm,white,0,j*.125,-1.26,.025,.024,.59)}
+ if(swing>0){let q=ring(dynamic,gold,p.x,p.y+.3,p.z,1.65+(1-swing)*1.7);q.rotation.x=1.27}
+ }
  for(let i=0;i<2;i++){let [leg,arm]=limbs[i],k=p.run?Math.sin(t*14+i*Math.PI):0;leg.rotation.x=k*.75;arm.rotation.x=p.flash>0?1.9:-k*.85}
  let hue=g>=6&&g<=8?colors[p.i%2]:c
  ring(dynamic,hue,p.x,.071,p.z,1.45)

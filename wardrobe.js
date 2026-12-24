@@ -43,17 +43,35 @@ export async function apply(){
  for(let [k,id] of Object.entries(selection)){
   if(!id||selection.suit&&['body','leg','foot'].includes(k)||selection.head&&k==='hair')continue
   const raw=await files[id].text(),[pics,meshes]=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1))
+  append(set,k,pics,meshes)
+ }
+ parts=[nb,clips.map(a=>unpack(a)),set];active=true
+}
+function append(set,k,pics,meshes){
   for(let [v,j,w,m,pr] of meshes){
    let data=unpack(v),n=data.length/5,pos=new Float32Array(n*3),uv=new Float32Array(n*2),matrix=new T.Matrix4().fromArray(m).transpose()
    for(let i=0;i<n;i++){new T.Vector3().fromArray(data,i*5).applyMatrix4(matrix).toArray(pos,i*3);uv.set(data.subarray(i*5+3,i*5+5),i*2)}
    set.push({pos,uv,j:j&&unpack(j,Uint8Array),w:w&&unpack(w),anchor:({weapon:30,left:29,head:12,hair:12,face:12})[k]||4,pr:pr.filter(a=>a[1]>=0).map(([ix,t])=>[unpack(ix,Uint16Array),pics[t]])})
   }
+}
+let defaults3d=[],assets
+export async function loadHeroes(){
+ let [clothes,rigs]=await fetch('heroes.json').then(r=>r.json())
+ let skeletons=rigs.map(([n,c])=>[n,c.map(a=>unpack(a))])
+ for(let i=0;i<4;i++){
+  let [gender,names]=clothes[i],set=[]
+  for(let name of names)append(set,'head',...clothes[name])
+  defaults3d.push([...skeletons[gender],set])
  }
- parts=[nb,clips.map(a=>unpack(a)),set];active=true
+ assets={wing:[],blade:[]}
+ append(assets.wing,'back',...clothes.A_RainbowWing)
+ append(assets.blade,'weapon',...clothes.R_8bitsword1)
 }
 export function custom(p,parent){
- if(!active||p.id!=='host')return
- let [nb,clips,set]=parts
+ let local=active&&p.id==='host'
+ if(!local&&!defaults3d.length)return
+ let [nb,clips,set]=local?parts:defaults3d[Math.floor(p.look)%4]||defaults3d[0]
+ if(!local)set=[...set,...(p.wings?assets.wing:[]),...(p.blade?assets.blade:[])]
  let items=set.map(a=>{
   let dest=new T.BufferAttribute(new Float32Array(a.pos.length),3)
   for(let [ix,pic] of a.pr){

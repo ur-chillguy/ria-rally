@@ -68,11 +68,21 @@ export function step(s,dt,inputs){
  for(let p of ps){
   let i=p.i,sd=side(i);p.cd-=dt;p.flash-=dt;p.stun-=dt;p.hit-=dt;p.aim=Math.sin(s.t*3.7+i)
   const u=p.bot?bot(s,p):inputs[p.id]||{}
-  let x=u.x||0,z=g===1||g===10?0:u.z||0,d=Math.max(1,Math.hypot(x,z));x/=d;z/=d
+  let x=u.x||0,z=g===1||g===10?0:u.z||0
+  if(g>=6&&g<=9&&u.assist&&!x&&!z){
+   let tx,tz
+   if(g===6){tx=b.x+sd*.85;tz=b.z}
+   if(g===7||g===8){tx=sd*(g===7?4.9:5.3);tz=b.z+b.vz*.21}
+   if(g===9){const spot=s.o.find(a=>a.type==='spot'&&a.i===i);tx=spot.x;tz=spot.z}
+   x=(tx-p.x)*2.7;z=(tz-p.z)*3
+  }
+  let d=Math.max(1,Math.hypot(x,z));x/=d;z/=d
   if(p.stun>0){p.run=false;continue}
   if(g===6&&Math.abs(b.z)>4.94&&Math.abs(b.vz)<.3)b.vz=-Math.sign(b.z)*1.5
   p.run=!!(Math.abs(x)+Math.abs(z)>.1||g===1)
   if(p.run)p.angle=Math.atan2(-x,g===1?1:-z)
+  if(g===7||g===8)p.angle=sd*1.57
+  if(g===9)p.angle=Math.atan2(p.x,p.z+4)
   p.x+=(x*5.9+p.vx)*dt;p.z+=(z*5.9+p.vz)*dt
   p.vx*=Math.exp(-3.7*dt);p.vz*=Math.exp(-3.7*dt)
   if(g===0&&Math.hypot(p.x,p.z)>5.65){
@@ -85,7 +95,11 @@ export function step(s,dt,inputs){
   if(g===1){p.y=Math.max(0,Math.sin((.69-p.cd)*4.55)*1.8)*(p.cd>0?1:0);p.score+=dt*6}
   if(g===2&&s.bomb!==i)p.score+=dt
   if(g===4){for(let a of s.o)if(dist(p,a)<.88){p.score++;fx(s,a,'#fff377');Object.assign(a,gem())}}
-  if(!u.a||p.cd>0)continue
+  const swing=g>=6&&u.swing
+  if(swing)u.swing=null
+  if(!(u.a||swing)||p.cd>0)continue
+  const power=swing?swing.power:.55,curve=swing?swing.curve:0
+  if(swing)fx(s,p,'#fff081')
   let q=closest(p,ps.filter(a=>a!==p&&a.stun<=0))
   p.cd=.33;p.flash=.2
   if(g===0){p.cd=.48;fx(s,p,colors[i]);if(q&&dist(p,q)<2.25){p.angle=Math.atan2(p.x-q.x,p.z-q.z);const l=Math.max(.01,dist(p,q));q.vx=(q.x-p.x)/l*17;q.vz=(q.z-p.z)/l*17;q.by=i;q.hit=.23;q.stun=.13;p.score++}}
@@ -98,15 +112,15 @@ export function step(s,dt,inputs){
    else if(dist(p,{x:0,z:0})<1.85&&p.carry){if(p.carry===s.order+1){p.carry=4;p.progress=s.order}else if(p.carry!==4)p.carry=0}
    else if(dist(p,{x:6,z:0})<1.9&&p.carry===4){if(p.progress===s.order){p.score+=5;s.order=(s.order+1+Math.floor(Math.random()*2))%3;fx(s,p,'#66ffa1')}p.carry=0}
   }
-  if(g===6&&dist(p,b)<1.95&&b.lock<=0){b.vx=-sd*13;b.vz=clamp(-b.z*1.55+z*4,-8,8);b.lock=.24;fx(s,b,'white')}
+  if(g===6&&dist(p,b)<1.95&&b.lock<=0){b.vx=-sd*(10+power*6);b.vz=clamp(-b.z*1.55+z*4+curve*3,-8,8);b.lock=.24;fx(s,b,'white')}
   if((g===7||g===8)&&dist(p,b)<2.1&&b.y<2.8&&b.lock<=0&&b.vx*sd>0){
-   b.vx=-sd*(g===7?6:8);b.vz=clamp(z*3.5-b.z*.85,-4,4);b.y=1.45;b.vy=g===7?7:4.4;b.bounce=0;b.lock=.26;fx(s,b,'white')
+   b.vx=-sd*(g===7?5+power*2:6.6+power*3);b.vz=clamp(z*3.5-b.z*.85+curve*3,-4,4);b.y=1.45;b.vy=g===7?7.6-power:4.9-power;b.bounce=0;b.lock=.26;fx(s,b,'white')
   }
   if(g===9){
    let a=s.o.find(a=>a.type==='spot'&&a.i===i)
-   if(dist(p,a)<1.05){let good=Math.abs(p.aim)<.28;p.cd=.85;s.o.push({type:'hoop',x:p.x,z:p.z,ox:p.x,oz:p.z,i,good,miss:good?0:Math.sign(p.aim)*1.75,t:0});if(good){a.x=rng(6);a.z=2+rng(2.5)}}
+   if(dist(p,a)<1.05){let good=swing?Math.abs(p.aim)<.32+power*.36:Math.abs(p.aim)<.28;p.cd=.85;s.o.push({type:'hoop',x:p.x,z:p.z,ox:p.x,oz:p.z,i,good,miss:good?0:Math.sign(p.aim)*1.75,t:0});if(good){a.x=rng(6);a.z=2+rng(2.5)}}
   }
-  if(g===10&& !s.o.some(a=>a.type==='bowl'&&a.i===i)){s.o.push({type:'bowl',x:p.x,z:3.6,i,vx:p.aim*2.6});p.cd=1.32}
+  if(g===10&& !s.o.some(a=>a.type==='bowl'&&a.i===i)){s.o.push({type:'bowl',x:p.x,z:3.6,i,vx:swing?curve*1.9+p.aim*.65:p.aim*2.6,speed:5+power*5});p.cd=1.32}
  }
  if(g===1){for(let a of s.o){a.z+=dt*(6+s.t*.065);for(let p of ps)if(p.stun<=0)if(Math.abs(a.x-p.x)<1.37&&Math.abs(a.z-p.z)<.55&&p.y<.68){p.stun=.5;p.score=Math.max(0,p.score-6);p.hit=.38}}s.o=s.o.filter(a=>a.z<6)}
  if(g===3){
@@ -115,7 +129,7 @@ export function step(s,dt,inputs){
  else{a.x+=a.vx*dt;a.z+=a.vz*dt;let q=closest(a,s.o.filter(b=>b.type==='mob'&&!b.dead));if(q&&dist(a,q)<.76){q.dead=a.dead=true;ps[a.i].score+=2;fx(s,q,'#cafa51')}}
  }s.o=s.o.filter(a=>!a.dead&&Math.abs(a.x)<10&&Math.abs(a.z)<7)}
  if(g===6){
- for(let p of ps)if(dist(p,b)<.98&&b.lock<=0){b.vx=(b.x-p.x)*6;b.vz=(b.z-p.z)*6}
+ for(let p of ps)if(!inputs[p.id]?.assist&&dist(p,b)<.98&&b.lock<=0){b.vx=(b.x-p.x)*6;b.vz=(b.z-p.z)*6}
  b.vx*=Math.exp(-.58*dt);b.vz*=Math.exp(-.58*dt)
  }
  if(b){
@@ -129,7 +143,7 @@ export function step(s,dt,inputs){
  if(g===9||g===10){
  for(let a of [...s.o]){
  if(a.type==='hoop'){a.t+=dt*1.28;a.x=a.ox*(1-a.t)+a.miss*a.t;a.z=a.oz*(1-a.t)-4*a.t;a.y=1+a.t*1.5+Math.sin(a.t*Math.PI)*3;if(a.t>=1){a.dead=true;if(a.good){ps[a.i].score+=3;fx(s,a,'#ffff33')}}}
- if(a.type==='bowl'){a.z-=dt*8;a.x+=a.vx*dt;for(let pin of s.o)if(pin.type==='pin'&&pin.i===a.i&&!pin.dead&&dist(a,pin)<.77){pin.dead=true;ps[a.i].score++;fx(s,pin,'white')}
+ if(a.type==='bowl'){a.z-=dt*a.speed;a.x+=a.vx*dt;for(let pin of s.o)if(pin.type==='pin'&&pin.i===a.i&&!pin.dead&&dist(a,pin)<.77){pin.dead=true;ps[a.i].score++;fx(s,pin,'white')}
  if(a.z<-5.55){s.o=s.o.filter(q=>q.i!==a.i);rack(s,ps[a.i])}}
  }s.o=s.o.filter(a=>!a.dead)}
 }

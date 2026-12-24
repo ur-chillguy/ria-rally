@@ -13,7 +13,12 @@ Pilih permainan dan tekan **Main sekarang** untuk melawan CPU. P1 pakai WASD dan
 ## LAN tanpa internet
 Gunakan Node.js 22+ dan jalankan `npm ci` sekali selama terhubung. Jalankan `npm start` dan buka alamat lokal yang dicetak terminal. Semua pemain harus di jaringan privat yang sama. Server hanya melayani file game dan pesan WebSocket. Matikan dengan Ctrl+C.
 
+## Ayunan HP
+Gunakan versi HTTPS di browser HP, pilih salah satu olahraga di host, lalu tekan Aktifkan ayunan di HP. Jika diminta, beri izin sensor. Diamkan perangkat sekitar satu detik. Tes dengan gerakan pendek sambil memegang erat HP. Indikator menampilkan kekuatan. Pilih Sensitif jika gerakan kecil tidak terbaca. Pilih Berat bila terlalu mudah terpicu.
+
+Gerak otomatis mendekatkan karakter ke posisi pukul untuk futsal, tenis, voli, dan basket. Joystick mengambil alih saat digerakkan. Untuk bowling, tentukan posisi kiri atau kanan dengan joystick, kemudian ayun. Arah dan kekuatan diperkirakan dari lonjakan sensor, bukan pelacakan posisi absolut. Tombol aksi selalu tersedia. HTTP LAN biasa di HP umumnya tidak menerima akses sensor.
+
 ## Pengembangan
 Jalankan `npm run build` setelah mengedit sumber. GitHub Pages menyajikan folder docs. Versi internet menggunakan Supabase Realtime Broadcast. Browser host menghitung fisika dan skor. Room kasual menggunakan kode acak, tanpa basis data pemain atau autentikasi. Gunakan proyek dan publishable key sendiri di net.js untuk deployment terpisah. Jangan gunakan service role.
 
-Aset publik berupa karakter dan arena prosedural. Host bisa memilih folder data miliknya sendiri lewat Ganti gaya. Importer lokal membaca format catalog.js dan gear/*.js dari viewer pendamping sebagai data JSON tanpa menjalankan skrip. Data lokal hanya digunakan untuk tampilan di perangkat host.
+Versi Sky menyertakan pilihan model dan tekstur dari client yang disediakan pemilik proyek. Seluruh hak atas aset pihak ketiga tetap pada pemegang hak masing-masing. Host bisa memilih folder data miliknya sendiri lewat Ganti gaya. Importer lokal membaca format catalog.js dan gear/*.js dari viewer pendamping sebagai data JSON tanpa menjalankan skrip. Data lokal hanya digunakan untuk tampilan di perangkat host.

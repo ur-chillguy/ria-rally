@@ -1,0 +1,73 @@
+// Only a normalized impulse leaves this device.
+const tips=['Dorong pendek ke depan untuk menendang.','Ayun naik saat bola turun untuk smes.','Ayun mendatar saat bola dekat raket.','Dorong ke atas dari titik tim untuk menembak.','Ayun dari bawah ke depan untuk melepas bola.']
+export function sensor(onStrike,assist){
+ const box=document.querySelector('#motion'),key=box.querySelector('button'),text=box.querySelector('output'),bar=box.querySelector('meter'),hint=box.querySelector('p'),sensitivity=box.querySelector('select')
+ const follow=box.querySelector('input')
+ follow.onchange=()=>assist(ready&&follow.checked)
+ let g=-1,armed=false,playing=false,ready=false,start=0,count=0,noise=0,baseline=0,prev=0,timeout,last=0,peak=null,gravity=null,rest=true,quiet=0,tipTimer
+ const ui=msg=>{text.textContent=msg}
+ const stop=msg=>{
+  removeEventListener('devicemotion',read);clearTimeout(timeout);clearTimeout(tipTimer)
+  assist(false);armed=ready=false;peak=null;gravity=null;rest=true;quiet=0;key.textContent='Aktifkan ayunan';ui(msg||'Sensor mati');bar.value=0;box.classList.remove('armed')
+ }
+ function read(e){
+  if(!armed||document.hidden)return
+  const t=performance.now(),vec=a=>[a?.x,a?.y,a?.z],good=a=>a.every(Number.isFinite)
+  let a=vec(e.acceleration),full=vec(e.accelerationIncludingGravity),w=[e.rotationRate?.alpha,e.rotationRate?.beta,e.rotationRate?.gamma]
+  if(!good(a)&&!good(full)&&!good(w))return
+  let dt=Math.min(.1,Math.max(.003,(t-prev)/1000));prev=t
+  if(good(full)){
+   gravity??=full.slice()
+   for(let i=0;i<3;i++)gravity[i]+=(full[i]-gravity[i])*(1-Math.exp(-dt*3.5))
+   if(!good(a)||Math.hypot(...a)<.001)a=full.map((n,i)=>n-gravity[i])
+  }
+  if(!good(a))a=[0,0,0]
+  if(!good(w))w=[0,0,0]
+  const accel=Math.hypot(...a),spin=Math.hypot(...w)
+  let value=Math.max(accel,spin/24)
+  if(!ready){
+   if(!count)start=t
+   count++;noise+=Math.min(5,value)
+   if(t-start<850||count<5)return
+   ready=true;assist(follow.checked);baseline=Math.min(2,noise/count);key.textContent='Matikan';box.classList.add('armed');ui('Siap • coba ayun');clearTimeout(timeout);return
+  }
+  const threshold=Number(sensitivity.value)+baseline*1.3
+  bar.value=Math.min(1,value/(threshold*2.25))
+  if(value<threshold*.55){quiet+=dt;if(quiet>.085)rest=true}else quiet=0
+  if(!peak&&rest&&value>=threshold&&t-last>390){
+   peak={t,v:0,side:0,up:0};rest=false
+  }
+  if(!peak)return
+  if(value>peak.v){
+   peak.v=value
+   const rad=(screen.orientation?.angle||window.orientation||0)*Math.PI/180
+   peak.side=Math.sin(rad)*a[1]+Math.cos(rad)*a[0]
+   peak.up=Math.cos(rad)*a[1]-Math.sin(rad)*a[0]
+  }
+  if(t-peak.t<48&&value>threshold*.55)return
+  const power=Math.min(1,Math.max(.12,(peak.v-threshold*.55)/(threshold*2.2)))
+  const curve=Math.max(-1,Math.min(1,peak.side/Math.max(peak.v,1)))
+  peak=null;last=t
+  if(playing&&g>=6)onStrike({power,curve})
+  ui((playing?'Ayun ':'Tes ')+Math.round(power*100)+'%');clearTimeout(tipTimer);tipTimer=setTimeout(()=>ui('Siap'),650)
+ }
+ key.onclick=async()=>{
+  if(armed){stop();return}
+  if(!window.isSecureContext){ui('Sensor perlu HTTPS. Buka versi online.');return}
+  const Motion=window.DeviceMotionEvent
+  if(!Motion){ui('Sensor tidak tersedia. Gunakan tombol.');return}
+  try{
+   if(typeof Motion.requestPermission==='function'&&await Motion.requestPermission()!=='granted'){ui('Izin ditolak. Cek pengaturan situs.');return}
+   count=noise=0;armed=true;ui('Diamkan HP 1 detik…');key.textContent='Batal'
+   addEventListener('devicemotion',read,{passive:true})
+   timeout=setTimeout(()=>stop('Tidak ada data. Cek izin sensor gerak.'),4600)
+  }catch{stop('Akses sensor gagal. Gunakan tombol.')}
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&armed){rest=false;peak=null;gravity=null}})
+ return (game,live,show)=>{
+  g=game;playing=live;follow.parentElement.hidden=g===10;box.hidden=!show||g<6
+  const msg=tips[g-6]||''
+  if(hint.textContent!==msg)hint.textContent=msg
+  if(box.hidden&&armed)stop()
+ }
+}
