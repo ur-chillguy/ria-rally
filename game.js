@@ -19,12 +19,12 @@ const side=i=>i%2?1:-1
 export function start(g,people){
  const n=people.length,s={g,t:0,left:45,p:[],o:[],fx:[],team:[0,0],fuse:6,bomb:0,order:0,next:0,ball:null}
  people.forEach((u,i)=>{
- const p={...u,...ring(i,n,3.4),i,y:0,vx:0,vz:0,angle:0,run:false,score:0,hp:3,cd:0,flash:0,stun:0,carry:0,progress:0,aim:0,hit:0}
- if(g===1)Object.assign(p,{x:(i-(n-1)/2)*2,z:3})
+ const p={...u,...ring(i,n,3.4),i,y:0,vx:0,vz:0,angle:Math.PI,run:false,score:0,hp:3,cd:0,flash:0,stun:0,carry:0,progress:0,aim:0,hit:0}
+ if(g===1)Object.assign(p,{angle:0,x:(i-(n-1)/2)*2,z:3})
  if(g===5)Object.assign(p,{x:-3,z:i*1.5-2})
  if(g>=6)Object.assign(p,{x:side(i)*4,z:i>1?2:-1})
  if(g===9)Object.assign(p,{x:(i-(n-1)/2)*3,z:2})
- if(g===10)Object.assign(p,{x:lane(i,n),z:4})
+ if(g===10)Object.assign(p,{angle:0,x:lane(i,n),z:4})
  s.p.push(p)
  })
  if(g===4)for(let i=0;i<12;i++)s.o.push(gem())
@@ -44,13 +44,13 @@ function serve(s,d){
 }
 function fx(s,p,c){s.fx.push({x:p.x,z:p.z,c,t:.36})}
 function bot(s,p){
- let {g,ball:b,o,p:ps,t}=s,q=closest(p,ps.filter(a=>a!==p&&!a.stun))||p,act=true,x=q.x,z=q.z
- if(g===0)act=dist(p,q)<2.1
+ let {g,ball:b,o,p:ps,t}=s,q=closest(p,ps.filter(a=>a!==p&&a.stun<=0))||p,act=true,x=q.x,z=q.z
+ if(g===0)act=dist(p,q)<1.55
  if(g===1){const near=closest(p,o.filter(a=>a.z<p.z&&a.z>p.z-4&&Math.abs(a.x-p.x)<1.45));x=clamp((p.i-1)*2+Math.sin(t)*2,-6,6);z=p.z;act=near&&near.z>p.z-2.1}
  if(g===2){if(p.i===s.bomb)act=dist(p,q)<2;else{x=-ps[s.bomb].x*.7+Math.sin(t+p.i)*2;z=-ps[s.bomb].z*.7+Math.cos(t)*2}}
  if(g===3){let a=closest(p,o.filter(e=>e.type==='mob'));x=a?-a.x*.55:0;z=a?-a.z*.55:0}
  if(g===4){let a=closest(p,o);if(a){x=a.x;z=a.z}}
- if(g===5){x=p.carry===4?6:p.carry?0:-6;z=p.carry?0:(s.order-1)*3}
+ if(g===5){if(p.carry===4&&p.progress!==s.order)p.carry=0;x=p.carry===4?6:p.carry?0:-6;z=p.carry?0:(s.order-1)*3}
  if(g===6){x=b.x+side(p.i)*.45;z=b.z;act=dist(p,b)<1.45}
  if(g===7||g===8){x=b.vx*side(p.i)>0?clamp(b.x+b.vx*.27,-7,7):side(p.i)*4;z=b.z+b.vz*.25;act=dist(p,b)<1.75&&b.y<2.15&&b.vy<0&&Math.sin(t*1.71+p.i)>.0}
  if(g===9){let a=o.find(e=>e.type==='spot'&&e.i===p.i);x=a.x;z=a.z;act=Math.abs(p.aim)<.16}
@@ -70,12 +70,13 @@ export function step(s,dt,inputs){
   const u=p.bot?bot(s,p):inputs[p.id]||{}
   let x=u.x||0,z=g===1||g===10?0:u.z||0,d=Math.max(1,Math.hypot(x,z));x/=d;z/=d
   if(p.stun>0){p.run=false;continue}
+  if(g===6&&Math.abs(b.z)>4.94&&Math.abs(b.vz)<.3)b.vz=-Math.sign(b.z)*1.5
   p.run=!!(Math.abs(x)+Math.abs(z)>.1||g===1)
   if(p.run)p.angle=Math.atan2(-x,g===1?1:-z)
   p.x+=(x*5.9+p.vx)*dt;p.z+=(z*5.9+p.vz)*dt
   p.vx*=Math.exp(-3.7*dt);p.vz*=Math.exp(-3.7*dt)
   if(g===0&&Math.hypot(p.x,p.z)>5.65){
-   fx(s,p,'#fff');if(p.by!=null)ps[p.by].score+=2;else p.score--
+   fx(s,p,'#fff');if(p.by!=null)ps[p.by].score+=2;else p.score=Math.max(0,p.score-1)
    Object.assign(p,{...ring(i,n,1.7),vx:0,vz:0,stun:.65,by:null});continue
   }
   if(g!==0){p.x=clamp(p.x,-7.55,7.55);p.z=clamp(p.z,-5,5)}
@@ -87,7 +88,7 @@ export function step(s,dt,inputs){
   if(!u.a||p.cd>0)continue
   let q=closest(p,ps.filter(a=>a!==p&&a.stun<=0))
   p.cd=.33;p.flash=.2
-  if(g===0){p.cd=.57;fx(s,p,colors[i]);if(q&&dist(p,q)<2.25){const l=Math.max(.01,dist(p,q));q.vx=(q.x-p.x)/l*17;q.vz=(q.z-p.z)/l*17;q.by=i;q.hit=.23;q.stun=.13;p.score++}}
+  if(g===0){p.cd=.48;fx(s,p,colors[i]);if(q&&dist(p,q)<2.25){p.angle=Math.atan2(p.x-q.x,p.z-q.z);const l=Math.max(.01,dist(p,q));q.vx=(q.x-p.x)/l*17;q.vz=(q.z-p.z)/l*17;q.by=i;q.hit=.23;q.stun=.13;p.score++}}
   if(g===1)p.cd=.69
   if(g===2&&i===s.bomb&&q&&dist(p,q)<2.35){s.bomb=q.i;q.cd=.82;p.score+=2;fx(s,q,'#fa0')}
   if(g===3){const a=closest(p,s.o.filter(a=>a.type==='mob'));if(a){let d=dist(a,p)||1;s.o.push({type:'shot',x:p.x,z:p.z,vx:(a.x-p.x)/d*15,vz:(a.z-p.z)/d*15,i});p.cd=.26}}
@@ -107,7 +108,7 @@ export function step(s,dt,inputs){
   }
   if(g===10&& !s.o.some(a=>a.type==='bowl'&&a.i===i)){s.o.push({type:'bowl',x:p.x,z:3.6,i,vx:p.aim*2.6});p.cd=1.32}
  }
- if(g===1){for(let a of s.o){a.z+=dt*(6+s.t*.065);for(let p of ps)if(p.stun<=0)if(Math.abs(a.x-p.x)<1.37&&Math.abs(a.z-p.z)<.55&&p.y<.68){p.stun=.5;p.score-=6;p.hit=.38}}s.o=s.o.filter(a=>a.z<6)}
+ if(g===1){for(let a of s.o){a.z+=dt*(6+s.t*.065);for(let p of ps)if(p.stun<=0)if(Math.abs(a.x-p.x)<1.37&&Math.abs(a.z-p.z)<.55&&p.y<.68){p.stun=.5;p.score=Math.max(0,p.score-6);p.hit=.38}}s.o=s.o.filter(a=>a.z<6)}
  if(g===3){
  for(let a of s.o){
  if(a.type==='mob'){let p=closest(a,ps),d=dist(a,p)||1,k=(1.55+s.t*.034)*dt/d;a.x+=(p.x-a.x)*k;a.z+=(p.z-a.z)*k;if(d<.88&&!a.dead){a.dead=true;p.hp--;p.hit=.38;if(!p.hp){p.stun=1.3;p.hp=3;p.score-=3}}}

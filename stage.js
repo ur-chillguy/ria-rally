@@ -43,6 +43,7 @@ function board(g,n){
  if(g===6||g===8||g===7)box(world,white,0,.04,0,.12,.04,11)
  if(g===6){ring(world,white,0,.05,0,4);for(let k of [-1,1]){for(let j of [-1,1])box(world,colors[k>0?1:0],k*7.97,1,j*2,.2,2,.2);box(world,white,k*7.97,2,0,.18,.18,4.2);box(world,white,k*6.2,.04,0,.09,.03,5.35);for(let j of [-1,1])box(world,white,k*7,.04,j*2.65,1.65,.03,.1)}}
  if(g===7||g===8){let ht=g===7?1.65:.83;for(let k of [-1,1])disc(world,navy,0,ht/2,k*5.4,.16,ht+.22);box(world,white,0,ht,0,.11,.09,11);for(let i=-5;i<=5;i+=.5)box(world,navy,0,ht/2,i,.024,ht,.024);for(let y=.2;y<ht;y+=.3)box(world,navy,0,y,0,.02,.02,10.8);for(let k of [-1,1])box(world,white,k*4,.04,0,.08,.02,10.8)}
+ if(g===1)for(let i=0;i<9;i++){box(world,i%2?white:navy,-7+i*1.75,.05,-5.08,1.75,.04,.48);box(world,i%2?navy:white,-7+i*1.75,.05,-4.6,1.75,.04,.48)}
  if(g===1||g===10)for(let i=1;i<(g===1?8:n);i++){let x=g===1?-8+i*2:lane(i,n)-2;box(world,'#d8deff',x,.045,0,.07,.025,11)}
  if(g===5){
  for(let i=0;i<3;i++){box(world,white,-6,.46,(i-1)*3,2,.86,2);food(world,i+1,-6,1.32,(i-1)*3)}
@@ -63,6 +64,7 @@ function board(g,n){
 }
 function food(par,k,x,y,z){ball(par,['', '#ff3d3d','#ffd33c','#64e54d','#fff7d0'][k],x,y,z,.79,k===4?.29:.73);if(k!==4)ball(par,'#197748',x,y+.35,z,.3,.17,.27);else ball(par,'#fa8844',x,y+.15,z,.55,.28,.54)}
 function init(s,parent,key){
+ for(let actor of actors||[])if(actor.skin)actor.b.traverse(o=>{if(o.isMesh&&o.material.map){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}})
  old=key;host=parent;parent.append(r.domElement)
  scene=new T.Scene();scene.background=new T.Color('#75dafa');scene.add(new T.HemisphereLight(0xfffbf3,0xffecff,2.12))
  let sun=new T.DirectionalLight(0xfff2d9,2.05);sun.position.set(-4,10,6);scene.add(sun)
@@ -77,13 +79,13 @@ export function draw(s,parent,playing){
  if(w!==r.domElement.clientWidth||h!==r.domElement.clientHeight)r.setSize(w,h)
  let aspect=w/h,half=playing?Math.max(7.45,9.15/aspect):Math.max(5.65,8/aspect)
  cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half
- cam.position.set(playing?0:Math.sin(s.t*.43)*4,playing?24:17,playing?16:19);cam.lookAt(0,.28,0);cam.updateProjectionMatrix()
+ cam.position.set(playing?0:Math.sin(s.t*.43)*4,playing?21:17,playing?18:19);cam.lookAt(0,.28,0);cam.updateProjectionMatrix()
  dynamic.clear()
  const g=s.g,t=s.t
  for(let p of s.p){
  let {a,b,limbs,skin}=actors[p.i],c=colors[p.i];a.position.set(p.x,0,p.z);b.rotation.y=p.angle;b.position.y=p.y+.045+(p.run?.09*Math.abs(Math.sin(t*12)):Math.sin(t*3)*.023)
  b.rotation.z=p.hit>0?.4:0
- if(skin)skin(t,p.run)
+ if(skin)skin(Math.max(0,t),p.run)
  for(let i=0;i<2;i++){let [leg,arm]=limbs[i],k=p.run?Math.sin(t*14+i*Math.PI):0;leg.rotation.x=k*.75;arm.rotation.x=p.flash>0?1.9:-k*.85}
  let hue=g>=6&&g<=8?colors[p.i%2]:c
  ring(dynamic,hue,p.x,.071,p.z,1.45)
