@@ -22,3 +22,18 @@ for(let g=6;g<=10;g++){
  assert.ok(slow[0]>fast[0]&&slow[1]<fast[1])
  console.log('Swing passed',g,slow,fast)
 }
+for(const idx of [0,1])for(const pov of [false,true])for(const curve of [-1,0,1])for(const power of [.17,.98]){
+ const s=start(8,[{id:'a'},{id:'b'}]),p=s.p[idx],sd=idx?1:-1
+ Object.assign(s.ball,{x:p.x-sd*.84,z:0,y:1,vx:sd*6,vz:0,lock:0})
+ step(s,1/60,{[p.id]:{swing:{curve,power,pov}}})
+ assert.equal(s.ball.striker,idx)
+ assert.ok(s.ball.vx*sd<0)
+ const view=pov&&idx?-1:1
+ assert.ok(Math.abs(Math.sign(s.ball.vz)*view-curve)<.0001)
+ for(let n=0;n<160&&!s.ball.bounce;n++)step(s,1/120,{})
+ assert.equal(s.ball.bounce,1)
+ assert.ok(Math.abs(s.ball.z*view-curve*4.75)<.2)
+ assert.ok(Math.abs(s.ball.x)<7.1&&s.ball.x*sd<0)
+}
+console.log('Tennis: 24 mirrored and shared-screen placement tests passed')
+

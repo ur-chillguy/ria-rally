@@ -13,7 +13,7 @@ function sequence(t,a,b,c,d){
 }
 export function pose(p,g){
  let t=p.action>0?1-p.action/p.span:0
- const side=p.lefty?1:-1,k=.62+.45*p.power,S=(...v)=>sequence(t,...v)
+ const side=(p.lefty?1:-1)*(g===8?-1:1),k=.62+.45*p.power,S=(...v)=>sequence(t,...v)
  let a=0,e=0,yaw=0,spread=0,torso=0,lean=0,knee=0,thigh=0,off=0,jump=0,grip=0
  if(g===6){
   thigh=S(0,-.76,1.19,1.75)*k;knee=S(0,-.95,-.06,-.26)
@@ -26,9 +26,10 @@ export function pose(p,g){
   jump=k*Math.sin(Math.PI*Math.min(1,t/.81))*.81;knee=-jump*.85
  }else if(g===8){
   a=S(.57,.55,1.38,1.94);e=S(.46,.91,.15,.78)
-  yaw=side*S(0,-1.18,.15,1.4);spread=S(.15,.65,.24,.15)
-  torso=side*S(0,-.87,.14,.98)*k;lean=S(0,.18,.19,.13)
-  off=S(.34,1.24,.09,-.18);grip=side*S(-.63,-.86,.12,.8)
+  const swingSide=Math.abs(p.shot||0)>.24?-Math.sign(p.shot)*(p.i%2?-1:1):side
+  yaw=swingSide*S(0,-1.18,.15,1.4);spread=S(.15,.65,.24,.15)
+  torso=swingSide*S(0,-.87,.14,.98)*k;lean=S(0,.18,.19,.13)
+  off=S(.34,1.24,.09,-.18);grip=side*(-.63)+swingSide*S(0,-.23,.75,1.43)
  }else if(g===9){
   a=S(.46,.85,2.35,2.45);e=S(1.12,1.49,.33,.05);spread=S(.03,.06,.05,.09)
   jump=Math.sin(Math.min(1,t/.83)*Math.PI)*.49*k

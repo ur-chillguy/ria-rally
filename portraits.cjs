@@ -1,0 +1,12 @@
+const {chromium}=require('playwright-core')
+;(async()=>{let b=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']});try{
+let p=await b.newPage({viewport:{width:1200,height:700}})
+p.on('pageerror',e=>console.log(e.message))
+await p.route('**/pose.html',r=>r.fulfill({contentType:'text/html',body:'<body><script src="testpose.js"></script></body>'}))
+await p.route('**/testpose.js',r=>r.fulfill({contentType:'application/javascript',path:'../testpose.js'}))
+await p.route('**/kits/*.json',r=>r.fulfill({path:'docs/kits/'+r.request().url().split('/').pop()}))
+await p.goto('http://localhost:4173/pose.html')
+await p.waitForFunction(()=>window.out,null,{timeout:60000})
+require('fs').writeFileSync('docs/closet.webp',Buffer.from((await p.evaluate(()=>out)).split(',')[1],'base64'))
+await p.screenshot({path:'../gallery.jpg',fullPage:true})
+}finally{await b.close()}})()

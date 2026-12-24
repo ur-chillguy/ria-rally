@@ -119,3 +119,52 @@ body:not(.guest):not(.solo) #motion{position:absolute;bottom:14vh;left:4vw;width
 #route{line-height:1.3}
 @media(min-width:901px){#islandCaption:has(.badge:nth-child(5)){width:min(520px,47vw);bottom:2%}#people:has(.badge:nth-child(5)){display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:12px}}
 
+#rally{position:absolute;top:15px;right:18px;padding:8px 16px;background:#17184bd9;color:#f8ff8a;font-size:16px;font-weight:950;letter-spacing:.05em;border:1px solid #ffffff70;border-radius:16px;font-variant-numeric:tabular-nums;white-space:pre}
+.tennis #mission:empty{display:none}
+.tennis #time{background:#17184bec}
+.tennis #scores .badge{box-shadow:0 3px 0 #16214b48;border:1px solid #ffffff94}
+#motion .flip{font-size:12px;line-height:22px;margin-right:6px}
+#motion:has(.flip:not([hidden])) .assist{display:inline-block;margin-right:10px}
+#motion:has(.flip:not([hidden])) meter{display:block;width:84%;margin:auto}
+#motion:has(.flip:not([hidden])) output{color:#e7ff80;font-size:15px}
+.mirror #motion.armed .flip,.mirror #motion.armed .assist{display:none!important}
+dialog:has(#closet){width:min(94vw,655px);padding:22px;background:linear-gradient(160deg,#37399a,#211753)}
+#closet .tabs,.closetTitle{display:flex;align-items:center;gap:5px;justify-content:space-between;margin-bottom:8px}
+#closet .tabs button,#shuffle{font-size:13px;padding:6px 8px;border-radius:10px;background:#5552ac;color:#fff;box-shadow:none}
+#closet .tabs button{flex:1}
+#closet .tabs .on,#shuffle{background:#ffdf57;color:#2c205c}
+#closet .gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-height:clamp(153px,36dvh,346px);gap:6px;overflow-y:auto;overscroll-behavior:contain;padding:4px;margin:0 -4px 10px;scrollbar-color:#ffdd4f #1e195b}
+#closet .gallery button{min-width:0;height:auto;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(#86beec,#515da6);font-size:11px;border:2px solid #ffffff22;border-radius:13px;color:#fff;padding:1px 2px 5px;box-shadow:none;transform:none}
+#closet .gallery button[aria-pressed=true]{border-color:#ffe551;background:linear-gradient(#ffd159,#e8752d);color:#20154b}
+#closet .gallery button:hover{border-color:white}
+#closet .gallery span{display:block;width:100%;aspect-ratio:6/7;background:url(closet.webp?v=4) 0 0/1000% 1300%}
+#closet strong{color:#ffe467;font-size:15px}
+#content #searchKit{font-size:14px;padding:7px 12px;margin:0 0 6px}
+#content #save{position:sticky;bottom:0;z-index:1}
+@media(max-width:700px),(max-height:530px){#rally{font-size:11px;padding:5px 9px;top:40px;right:6px}
+ dialog:has(#closet){padding:14px}
+ #closet .gallery{grid-template-columns:repeat(4,minmax(0,1fr));max-height:32dvh}
+ #closet .tabs button,#shuffle{font-size:11px;padding:6px 3px}
+ #closet strong{font-size:13px}
+ #motion:has(.flip:not([hidden])) output{font-size:12px}
+}
+@media(max-height:530px){#closet .gallery{grid-template-columns:repeat(6,minmax(0,1fr));max-height:156px}}
+
+#closet strong{font:900 15px/1.2 Rally,sans-serif;letter-spacing:0;filter:none;transform:none;-webkit-text-stroke:0;text-shadow:none}
+#content #closet+.row{gap:18px;padding:3px 0 10px}
+#content #closet+.row label{display:flex;gap:6px;align-items:center;flex:initial}
+#content #closet+.row input[type=checkbox]{width:auto;margin:0;accent-color:#48edcd}
+#closet .gallery button[aria-pressed=true]{box-shadow:0 0 0 2px #ffa716}
+.mirror #rally{top:56px}
+@media(orientation:landscape) and (max-height:550px){
+ .mirror #match.tennis~#motion.armed{bottom:5px;display:flex;align-items:center;gap:6px;width:auto;max-width:50vw;padding:4px 8px;border:0}
+ .mirror #match.tennis~#motion.armed meter{display:none}
+ .mirror #match.tennis~#motion.armed output{font-size:11px;white-space:nowrap;margin:0}
+ .mirror #match.tennis~#motion.armed button{padding:4px 8px}
+ .mirror #rally{top:51px}
+}
+@media(orientation:portrait) and (max-width:560px){
+ .mirror #rally{top:54px}
+ .mirror #match.tennis~#motion.armed{bottom:16%;width:155px}
+}
+

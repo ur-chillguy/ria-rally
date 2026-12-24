@@ -24,3 +24,14 @@ Gerak otomatis mendekatkan karakter ke posisi pukul untuk futsal, tenis, voli, d
 Jalankan `npm run build` setelah mengedit sumber. GitHub Pages menyajikan folder docs. Versi internet menggunakan Supabase Realtime Broadcast. Browser host menghitung fisika dan skor. Room kasual menggunakan kode acak, tanpa basis data pemain atau autentikasi. Gunakan proyek dan publishable key sendiri di net.js untuk deployment terpisah. Jangan gunakan service role.
 
 Versi Sky menyertakan pilihan model dan tekstur dari client yang disediakan pemilik proyek. Seluruh hak atas aset pihak ketiga tetap pada pemegang hak masing-masing. Host bisa memilih folder data miliknya sendiri lewat Ganti gaya. Importer lokal membaca format catalog.js dan gear/*.js dari viewer pendamping sebagai data JSON tanpa menjalankan skrip. Data lokal hanya digunakan untuk tampilan di perangkat host.
+
+## Pocket Tennis
+
+Kamera utama mengikuti P1 dari belakang. HP dengan **Lihat arena** mengikuti pemainnya sendiri. Arah stik dan ayunan mengikuti layar masing-masing. Untuk bermain sendirian dari HP di depan TV, pilih **Layar saja** lalu pasangkan HP sebagai P1.
+
+Saat masih di lobi, aktifkan ayunan, diamkan HP sebentar lalu coba gerakan pendek ke kiri dan kanan. Periksa panah dan pilih **Balik kiri/kanan** jika dibutuhkan. Arah dan tenaga diperkirakan dari sensor gerak. Ayunan kuat mempercepat bola dan membuat pantulan pertama lebih dalam. Lingkaran kuning menandai perkiraan titik pantulan. Pada keyboard, gunakan A atau D sambil menekan Spasi untuk memilih arah.
+
+## Galeri
+
+Pilih **Ganti gaya** di host atau pilih saat masuk dari HP. Ada 124 tampilan, termasuk empat set awal. Pilihan disimpan di browser. Model tambahan diunduh sesuai kebutuhan dari folder kits. Untuk membangun ulang paket dari arsip viewer milik proyek, jalankan python outfits.py dengan lokasi folder data sebagai argumen, lalu bangun ulang aplikasi. Jalankan node sports-test.js untuk menguji arah pukulan dan node sim.js untuk simulasi ronde.
+

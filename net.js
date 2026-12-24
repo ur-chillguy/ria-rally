@@ -13,7 +13,7 @@ export function connect(code,handle,status,client){
  open();send=m=>ws.send(JSON.stringify(m));shut=()=>ws.close()
  }else{
  const db=createClient('https://yosrdpnrmemvqesjtwdw.supabase.co','sb_publishable_308OCNkXImPwzhOYsTivsw_62V4d6TF',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:15}}})
- const ch=db.channel('riarally-v2-'+code,{config:{broadcast:{self:false,ack:false}}})
+ const ch=db.channel('riarally-v3-'+code,{config:{broadcast:{self:false,ack:false}}})
  ch.on('broadcast',{event:'play'},e=>incoming(e.payload)).subscribe(s=>{ready=s==='SUBSCRIBED';status(ready)})
  send=m=>ch.send({type:'broadcast',event:'play',payload:m})
  shut=()=>db.removeChannel(ch)

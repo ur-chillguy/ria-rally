@@ -1,6 +1,6 @@
 import {pose} from './pose.js'
 import {village,loadTown} from './village.js'
-import {loadHeroes} from './wardrobe.js'
+import {loadHeroes,dress} from './wardrobe.js'
 import * as T from 'three'
 import {games,colors,lane} from './game.js'
 import {custom} from './wardrobe.js'
@@ -10,8 +10,8 @@ function initRenderer(){
  r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
 r.setPixelRatio(Math.min(1.6,devicePixelRatio))
 }
-const cam=new T.OrthographicCamera(),mats={},geos={}
-let scene,world,dynamic,actors,base,host,old='',live=false
+const overhead=new T.OrthographicCamera(),baseline=new T.PerspectiveCamera(50,1,.12,90),mats={},geos={}
+let tracked,scene,world,dynamic,actors,base,host,old='',live=false
 function group(parent,x=0,y=0,z=0){let o=new T.Group;parent.add(o);o.position.set(x,y,z);return o}
 function mesh(root,shape,c,x,y,z,w,h,d){
  let geo=geos[shape]??=shape==='cube'?new T.BoxGeometry():shape==='ball'?new T.SphereGeometry(.5,16,12):shape==='gem'?new T.OctahedronGeometry(.5):shape==='ring'?new T.TorusGeometry(.48,.024,8,44):shape==='cone'?new T.ConeGeometry(.5,1,10):new T.CylinderGeometry(.5,.5,1,40)
@@ -97,11 +97,11 @@ function board(g,n){
 }
 function food(par,k,x,y,z){ball(par,['', '#ff3d3d','#ffd33c','#64e54d','#fff7d0'][k],x,y,z,.79,k===4?.29:.73);if(k!==4)ball(par,'#197748',x,y+.35,z,.3,.17,.27);else ball(par,'#fa8844',x,y+.15,z,.55,.28,.54)}
 let floating,cloudFx=[]
-let loading
-export function ready(){return loading??=Promise.all([loadHeroes(),loadTown()]).then(invalidate)}
+let loading,assetsReady=false
+export function ready(){return loading??=Promise.all([loadHeroes(),loadTown()]).then(()=>{assetsReady=true;invalidate()})}
 function init(s,parent,key,playing){
  for(let actor of actors||[])if(actor.skin)actor.b.traverse(o=>{if(o.isMesh&&o.material.map){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}})
- old=key;host=parent;parent.append(r.domElement)
+ tracked=null;old=key;host=parent;parent.append(r.domElement)
  scene=new T.Scene();scene.add(new T.HemisphereLight(0xfffbf3,0xffecff,2.12))
  let sun=new T.DirectionalLight(0xfff2d9,2.05);sun.position.set(-4,10,6);scene.add(sun)
  world=group(scene);dynamic=group(world);floating=village(world,!playing);cloudFx=[]
@@ -110,15 +110,32 @@ function init(s,parent,key,playing){
  actors=s.p.map((p,i)=>avatar(i,playing&&s.g>=6?{...p,blade:false}:p))
 }
 export function invalidate(){old=''}
-export function draw(s,parent,playing){
+export function draw(s,parent,playing,viewer=0){
  initRenderer()
  let key=[s.g,playing,s.p.map(p=>[p.look,p.blade,p.wings,p.id].join(':')).join('/')].join('-')
- if(old!==key)init(s,parent,key,playing)
+ if(old!==key){
+  init(s,parent,key,playing)
+  if(assetsReady)for(const p of s.p)dress(p.look)?.then(invalidate,()=>{})
+ }
  let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return
  if(w!==r.domElement.clientWidth||h!==r.domElement.clientHeight)r.setSize(w,h)
  let aspect=w/h,half=playing?Math.max(8.25,9.7/aspect):Math.max(10.1,15.9/aspect)
+ const tennis=playing&&s.g===8,cam=tennis?baseline:overhead
  cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half
- if(playing){cam.position.set(s.g===7||s.g===8?3.6:0,20,20);cam.lookAt(0,.3,0)}
+ if(tennis){
+  const focus=s.p[viewer]||s.p[0],dir=focus.i%2?-1:1
+  const wide=s.p.length>2,now=performance.now()
+  if(!tracked||tracked.id!==focus.id){
+   tracked={id:focus.id,z:focus.z,x:Math.abs(focus.x),at:now}
+   for(const o of floating.children)o.visible=!(o.position.x*dir < -8.3&&Math.abs(o.position.z)<8.5)
+  }
+  const ease=1-Math.exp(-Math.max(0,now-tracked.at)/112)
+  tracked.at=now;tracked.z+=(focus.z-tracked.z)*ease;tracked.x+=(Math.abs(focus.x)-tracked.x)*ease
+  const z=tracked.z*(wide?.6:.82),depth=12.55+Math.max(-1,tracked.x-5.3)*.93
+  cam.aspect=aspect;cam.fov=Math.min(81,Math.max(wide?57:51,2*Math.atan((wide?.74:.64)/aspect)*180/Math.PI))
+  cam.position.set(-dir*depth,wide?5.95:5.05,z)
+  cam.lookAt(0,.65,z*.41+s.ball.z*(aspect<1?.29:.105))
+ }else if(playing){cam.position.set(s.g===7?3.6:0,20,20);cam.lookAt(0,.3,0)}
  else{cam.position.set(Math.sin(s.t*.29)*3.5,14,29);cam.lookAt(0,.85,0)}
  cam.updateProjectionMatrix()
  dynamic.clear()
@@ -186,7 +203,7 @@ export function draw(s,parent,playing){
  let hue=g>=6&&g<=8?colors[p.i%2]:c
  ring(dynamic,hue,p.x,.071,p.z,1.45)
  mesh(dynamic,'cone',c,p.x,2.34+p.y+(sport?.jump||0),p.z,.38,.37,.38).rotation.x=Math.PI
- if(s.p.length>4){const text=numberTag(p.i);text.position.set(p.x,2.95,p.z);dynamic.add(text)}
+ if(s.p.length>4||g===8&&s.p.length>2){const text=numberTag(p.i);text.position.set(p.x,2.95,p.z);dynamic.add(text)}
  if(g===2&&s.bomb===p.i){ball(dynamic,navy,p.x,2.92,p.z,.86);ball(dynamic,'#ff502c',p.x,3.38,p.z,.29)}
  if(g===5&&p.carry)food(dynamic,p.carry,p.x,2.86,p.z)
  if(g===9||g===10){
@@ -194,6 +211,24 @@ export function draw(s,parent,playing){
  if(g===9){box(dynamic,navy,x,2.72,z,2,.21,.11);box(dynamic,'#77ff46',x,2.75,z,.58,.26,.14);ball(dynamic,white,x+p.aim,2.81,z,.22)}
  else for(let k=1;k<7;k++)disc(dynamic,white,x+p.aim*k*.19,.09,z-k*.61,.14)
  }
+ }
+ if(g===8){
+  const b=s.ball
+  if(b.rally&&b.lock<.15){
+   const hue=b.drive>.74?'#ffac24':'#d9fc74'
+   for(let j=1;j<=7;j++){
+    const d=j*.012
+    ball(dynamic,hue,b.x-b.vx*d,Math.max(.28,b.y-b.vy*d-4.5*d*d),b.z-b.vz*d,.36-j*.042)
+   }
+  }
+  if(!b.bounce){
+   const eta=(b.vy+Math.sqrt(Math.max(0,b.vy*b.vy+18*(b.y-.32))))/9
+   const landX=b.x+b.vx*eta,landZ=b.z+b.vz*eta
+   if(Math.abs(landX)<7.9&&Math.abs(landZ)<5.3){
+    ring(dynamic,'#eeff70',landX,.078,landZ,.86+Math.min(1,eta)*.5)
+    disc(dynamic,'#eeff70',landX,.078,landZ,.18)
+   }
+  }
  }
  if(g===1)for(let i=0;i<10;i++)for(let k of [-1,1])box(dynamic,gold,k*7.45,.05,(i*1.2+t*6)%12-6,.22,.025,.72)
  for(let o of [...s.o,...(s.ball?[s.ball]:[])]){
@@ -209,7 +244,7 @@ export function draw(s,parent,playing){
  if(type==='shot')ball(dynamic,gold,x,.6,z,.4)
  if(type==='spot'){disc(dynamic,c,x,.06,z,2);ring(dynamic,white,x,.09,z,1.95)}
  if(type==='pin'){ball(dynamic,white,x,.4,z,.48,.89,.48);disc(dynamic,'#f44c68',x,.72,z,.31,.14);ball(dynamic,white,x,.91,z,.35)}
- if(['ball','bowl','hoop'].includes(type)){disc(dynamic,navy,x,.064,z,.67);ball(dynamic,g===6?white:g===8?'#f3ff29':g===10?c:gold,x,y||.39,z,g===8?.6:.81);if(type==='ball')ring(dynamic,navy,x,.08,z,1.06)}
+ if(['ball','bowl','hoop'].includes(type)){disc(dynamic,navy,x,.064,z,.67);ball(dynamic,g===6?white:g===8?'#f3ff29':g===10?c:gold,x,y||.39,z,g===8?.43:.81);if(type==='ball')ring(dynamic,navy,x,.08,z,1.06)}
  }
  for(let f of s.fx)ring(dynamic,f.c,f.x,.1,f.z,.4+(.36-f.t)*6)
  r.render(scene,cam)

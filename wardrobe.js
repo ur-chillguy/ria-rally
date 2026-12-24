@@ -55,10 +55,19 @@ function append(set,k,pics,meshes){
    set.push({pos,uv,j:j&&unpack(j,Uint8Array),w:w&&unpack(w),anchor:({weapon:30,left:29,head:12,hair:12,face:12})[k]||4,pr:pr.filter(a=>a[1]>=0).map(([ix,t])=>[unpack(ix,Uint16Array),pics[t]])})
   }
 }
-let defaults3d=[],assets
+let defaults3d=[],assets,skeletons
+const pending=new Map()
+export function dress(id){
+ if(!skeletons||id<4||defaults3d[id])return
+ if(!pending.has(id))pending.set(id,fetch(`kits/${id}.json`).then(r=>r.json()).then(([gender,items])=>{
+  const set=[];for(const item of items)append(set,"head",...item)
+  defaults3d[id]=[...skeletons[gender],set]
+ }).finally(()=>pending.delete(id)))
+ return pending.get(id)
+}
 export async function loadHeroes(){
  let [clothes,rigs]=await fetch('heroes.json').then(r=>r.json())
- let skeletons=rigs.map(([n,c])=>[n,c.map(a=>unpack(a))])
+ skeletons=rigs.map(([n,c])=>[n,c.map(a=>unpack(a))])
  for(let i=0;i<4;i++){
   let [gender,names]=clothes[i],set=[]
   for(let name of names)append(set,'head',...clothes[name])
@@ -71,7 +80,7 @@ export async function loadHeroes(){
 export function custom(p,parent){
  let local=active&&p.id==='host'
  if(!local&&!defaults3d.length)return
- let [nb,clips,set]=local?parts:defaults3d[Math.floor(p.look)%4]||defaults3d[0]
+ let [nb,clips,set]=local?parts:defaults3d[Math.floor(p.look)]||defaults3d[0]
  if(!local)set=[...set,...(p.wings?assets.wing:[]),...(p.blade?assets.blade:[])]
  let items=set.map(a=>{
   let dest=new T.BufferAttribute(new Float32Array(a.pos.length),3)

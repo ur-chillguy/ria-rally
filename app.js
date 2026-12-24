@@ -1,3 +1,4 @@
+import {gallery,newLook,savedLook,validLook} from './closet.js'
 import {sensor} from './motion.js'
 import {ready} from './stage.js'
 import {start,step,games,colors,limit} from './game.js'
@@ -7,11 +8,12 @@ import {mount,apply} from './wardrobe.js'
 import QR from 'qrcode'
 const $=s=>document.getElementById(s),rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join(''),clean=s=>String(s||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,13)||'Tamu'
 let guest=false,id=rnd(),net,online=false,code='',game=8,filter=2,preview,state,playing=false,ended=false,mirror=false,padId=-1,latest=0,enabled=true,extra=false,stamp=0,pressed=false,modalKind='',live=false,frame=0,onlyHost=false
-const me={id:'host',name:'Kamu',look:0,wings:false,blade:false},kb2={id:'two',name:'Pemain 2',look:2},remote=new Map(),keys=new Set(),input={x:0,z:0,a:false},hostInput={},modal=$('modal')
+const me={id:'host',name:'Kamu',look:savedLook(),wings:false,blade:false},kb2={id:'two',name:'Pemain 2',look:newLook([me.look])},remote=new Map(),keys=new Set(),input={x:0,z:0,a:false},hostInput={},modal=$('modal')
+let cpuLook=newLook([me.look,kb2.look])
 let localStrike=null,assisted=false
 const motion=sensor(shot=>{
  if(!playing||ended||game<6||!state||state.t<0)return
- if(guest){if(padId>=0)net.send({k:'swing',id,g:game,...shot})}
+ if(guest){if(padId>=0)net.send({k:'swing',id,g:game,pov:mirror,...shot})}
  else if(enabled)localStrike=shot
 },flag=>{assisted=flag})
 function syncMotion(){
@@ -23,8 +25,8 @@ function dialog(kind,html){modalKind=kind;$('content').innerHTML=html;if(!modal.
 $('close').onclick=()=>modal.close()
 function roster(){return [...(enabled?[me]:[]),...(extra?[kb2]:[]),...Array.from(remote.values(),r=>r.user)]}
 function players(){
- const a=roster();while(a.length<2)a.push({id:'bot'+a.length,name:['Lumi','Mochi'][a.length],bot:true,look:a.length+1})
- if(a.length%2&&game>=6&&game<=8)a.push({id:'bot3',name:'Kiko',bot:true,look:2});return a
+ const a=roster();if(a.some(p=>p.look===cpuLook))cpuLook=newLook(a.map(p=>p.look));while(a.length<2)a.push({id:'bot'+a.length,name:['Lumi','Mochi'][a.length],bot:true,look:cpuLook})
+ if(a.length%2&&game>=6&&game<=8)a.push({id:'bot3',name:'Kiko',bot:true,look:cpuLook});return a
 }
 function render(){
  const [name,desc,verb,icon,color]=games[game]
@@ -51,11 +53,12 @@ function render(){
 Array.from($('filters').children).forEach((b,i)=>b.onclick=()=>{filter=i;for(let el of $('filters').children)el.classList.toggle('on',el===b);if(i===1&&game>=6)game=0;if(i===2&&game<6)game=6;render()})
 $('add').onclick=()=>{extra=!extra;render()}
 function styleDialog(join=''){
- dialog('style','<h2>'+(join?'Gabung room':'Ganti gaya')+'</h2><label>Nama pemain<input id="nick" maxlength="13"></label><label>Set karakter<select id="style"><option>Knight</option><option>Ranger</option><option>Golden Armor</option><option>Wanderer</option></select></label><div class="row"><label><input type="checkbox" id="wing"> Sayap</label><label><input type="checkbox" id="sword"> Pedang</label></div><br><div id="local"></div><button class="go" id="save">'+(join?'Masuk →':'Pakai gaya')+'</button>')
- $('nick').value=join?'Tamu '+id.slice(0,2):me.name;$('style').selectedIndex=me.look;$('wing').checked=me.wings;$('sword').checked=me.blade
+ dialog('style','<h2>'+(join?'Gabung room':'Ganti gaya')+'</h2><label>Nama pemain<input id="nick" maxlength="13"></label><section id="closet"></section><div class="row"><label><input type="checkbox" id="wing"> Sayap</label><label><input type="checkbox" id="sword"> Pedang</label></div><br><div id="local"></div><button class="go" id="save">'+(join?'Masuk →':'Pakai gaya')+'</button>')
+ const saveLook=gallery($('closet'),me.look)
+ $('nick').value=join?'Tamu '+id.slice(0,2):me.name;$('wing').checked=me.wings;$('sword').checked=me.blade
  if(!join)mount()
  $('save').onclick=async()=>{
- Object.assign(me,{name:clean($('nick').value),look:$('style').selectedIndex,wings:$('wing').checked,blade:$('sword').checked})
+ Object.assign(me,{name:clean($('nick').value),look:saveLook(),wings:$('wing').checked,blade:$('sword').checked})
  if(!join){try{await apply()}catch{toast('Model tidak bisa dipasang. Coba set lain.');return}}
  modal.close();invalidate()
  if(join)enter(join,true);else render()
@@ -102,14 +105,14 @@ function receive(m){
  let rec=remote.get(m.id)
  if(!rec&&m.k==='hi'){
  if(playing||roster().length>=8){net.send({k:'deny',id:m.id});return}
- rec={user:{id:m.id,name:clean(m.name),look:Math.abs(+m.look||0)%4,wings:!!m.wings,blade:!!m.blade},u:{},at:Date.now()};remote.set(m.id,rec);net.link(m.id);lastBeat=0;render()
+ rec={user:{id:m.id,name:clean(m.name),look:validLook(m.look)?m.look:0,wings:!!m.wings,blade:!!m.blade},u:{},at:Date.now()};remote.set(m.id,rec);net.link(m.id);lastBeat=0;render()
  }
  if(!rec)return
  rec.at=Date.now()
  if(m.k==='swing'&&playing&&!ended&&game===m.g&&game>=6&&state.t>=0&&Number.isFinite(m.power)&&Number.isFinite(m.curve)&&rec.at-(rec.lastSwing||0)>210){
- rec.u.swing={left:m.left===true,power:Math.min(1,Math.max(0,m.power)),curve:Math.min(1,Math.max(-1,m.curve))};rec.lastSwing=rec.at
+ rec.u.swing={pov:m.pov===true,left:m.left===true,power:Math.min(1,Math.max(0,m.power)),curve:Math.min(1,Math.max(-1,m.curve))};rec.lastSwing=rec.at
  }
- if(m.k==='move'){if(m.seq<=rec.seq)return;rec.seq=m.seq;let v=n=>Number.isFinite(n)?Math.min(1,Math.max(-1,n)):0;rec.u={left:m.left===true,assist:m.assist===true,swing:rec.u.swing,x:v(m.x),z:v(m.z),a:!!m.a||rec.u.a&&rec.tap};rec.tap=!!m.a}
+ if(m.k==='move'){if(m.seq<=rec.seq)return;rec.seq=m.seq;let v=n=>Number.isFinite(n)?Math.min(1,Math.max(-1,n)):0;rec.u={pov:m.pov===true,left:m.left===true,assist:m.assist===true,swing:rec.u.swing,x:v(m.x),z:v(m.z),a:!!m.a||rec.u.a&&rec.tap};rec.tap=!!m.a}
 }
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<=900
 function touchHost(show){
@@ -127,7 +130,7 @@ setInterval(()=>{
  if(guest){
  if(now-latest>6000){live=false;padId=-1;syncMotion();$('padInfo').textContent='Belum dapat sinyal host. Cek kode dan koneksi.'}
  if(padId<0){if(now-lastBeat>1200){lastBeat=now;net.send({...me,id,k:'hi'})}return}
- const m={k:'move',id,left:$('hand').value==='L',assist:assisted,x:input.x||Number(keys.has('KeyD'))-Number(keys.has('KeyA')),z:input.z||Number(keys.has('KeyS'))-Number(keys.has('KeyW')),a:input.a||pressed||keys.has('Space')},str=JSON.stringify(m)
+ const m={k:'move',id,pov:mirror,left:$('hand').value==='L',assist:assisted,x:input.x||Number(keys.has('KeyD'))-Number(keys.has('KeyA')),z:input.z||Number(keys.has('KeyS'))-Number(keys.has('KeyW')),a:input.a||pressed||keys.has('Space')},str=JSON.stringify(m)
  if((str!==lastPacket&&now-lastSend>=(net.rate()?16:92))||now-lastSend>(playing?450:2000)){net.send({...m,seq:++moveSeq});lastSend=now;pressed=false;lastPacket=str}
  return
  }
@@ -154,7 +157,7 @@ function play(){
  touchHost(true);modal.close();state=start(game,players());state.t=-3;ended=false;playing=true;syncMotion();localStrike=null;keys.clear();$('match').hidden=false;$('home').hidden=true;stamp=performance.now()
 }
 $('play').onclick=play
-$('exit').onclick=()=>{touchHost(false);modal.close();playing=ended=false;$('match').hidden=true;$('home').hidden=false;render()}
+$('exit').onclick=()=>{cpuLook=newLook([...roster().map(p=>p.look),cpuLook]);touchHost(false);modal.close();playing=ended=false;$('match').hidden=true;$('home').hidden=false;render()}
 $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
 function result(s){
  if(!s)return ''
@@ -175,7 +178,14 @@ function hud(s){
  $('time').textContent='0:'+String(Math.ceil(s.left)).padStart(2,'0')
  $('count').textContent=s.t<0?Math.ceil(-s.t):ended?result(s):''
  $('keys').textContent=(enabled?'WASD + Spasi '+(extra?'• Panah + Enter ':''):'HP ')+'· '+games[g][2]
- $('mission').textContent=g===2?'💣 '+clean(s.p[s.bomb].name)+' · '+s.fuse.toFixed(1):g===5?'Pesanan '+['🍅 Merah','🌽 Kuning','🥬 Hijau'][s.order]+' → Kompor → Meja':s.t<4?games[g][1]:games[g][0]
+ const hit=s.lastHit,side=guest&&padId%2?-1:1
+ $('match').classList.toggle('tennis',g===8)
+ $('rally').hidden=g!==8||s.t<0
+ if(g===8){
+  const a=hit?.aim*side
+  $('rally').textContent=hit&&s.t-hit.time<1.45?'P'+(hit.i+1)+'   '+(a<-.12?'← KIRI':a>.12?'KANAN →':'↑ LURUS')+'   '+Math.round(hit.power*100)+'%':'RALLY  '+(s.ball.rally||0)
+ }
+ $('mission').textContent=g===8?(s.t<1?'Bidik kiri atau kanan • Pukul sebelum pantulan kedua':''):g===2?'💣 '+clean(s.p[s.bomb].name)+' · '+s.fuse.toFixed(1):g===5?'Pesanan '+['🍅 Merah','🌽 Kuning','🥬 Hijau'][s.order]+' → Kompor → Meja':s.t<4?games[g][1]:games[g][0]
 }
 let lastHud=0,prev=0
 function loop(now){
@@ -192,7 +202,7 @@ function loop(now){
  else{while(dt>0){let d=Math.min(dt,1/60);step(state,d,hostInput);dt-=d}if(state.left<=0)finish()}
  localStrike=null;pressed=false;for(let r of remote.values())r.tap=false
  }
- start3d();draw(state,$('stage'),true)
+ start3d();draw(state,$('stage'),true,guest?padId:0)
  if(now-lastHud>50){lastHud=now;hud(state)}
 }
 $('direct').onclick=()=>{dialog('join','<h2>Gabung room</h2><input id="directCode" maxlength="10" placeholder="Kode 10 karakter"><button class="go" id="directGo">Lanjut →</button>');$('directGo').onclick=()=>{let c=$('directCode').value.trim().toUpperCase();if(/^[A-Z2-9]{10}$/.test(c)&&c!==code)location.hash=c;else $('directCode').placeholder='Kode tidak valid'}}
