@@ -11,7 +11,8 @@ export const games=[
 ['Hoop Shot','Pindah ke titik tembak bercahaya. Tembak saat indikator hijau.','Lempar','🏀','ff8451'],
 ['Neon Bowling','Geser kiri atau kanan lalu lempar saat panah mengarah ke pin.','Lempar','🎳','be98ff']
 ]
-export const colors=['#128cff','#ff516b','#8c57ec','#ff9e12']
+export const colors=['#128cff','#ff516b','#8c57ec','#ff9e12','#0ab79b','#db429f','#4956bc','#8c671a']
+export const limit=g=>g<=6?8:4
 const clamp=(x,l,h)=>Math.min(h,Math.max(l,x)),dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z),rng=n=>(Math.random()*2-1)*n
 const ring=(i,n,r)=>({x:r*Math.cos(i*6.283/n),z:r*Math.sin(i*6.283/n)})
 function closest(p,arr){return arr.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null)}
@@ -19,10 +20,10 @@ const side=i=>i%2?1:-1
 export function start(g,people){
  const n=people.length,s={g,t:0,left:45,p:[],o:[],fx:[],team:[0,0],fuse:6,bomb:0,order:0,next:0,ball:null}
  people.forEach((u,i)=>{
- const p={...u,...ring(i,n,3.4),i,y:0,vx:0,vz:0,angle:Math.PI,run:false,score:0,hp:3,cd:0,flash:0,stun:0,carry:0,progress:0,aim:0,hit:0}
+ const p={...u,...ring(i,n,3.4),i,y:0,vx:0,vz:0,angle:Math.PI,run:false,score:0,hp:3,cd:0,flash:0,stun:0,carry:0,action:0,power:.55,lefty:false,motion:false,progress:0,aim:0,hit:0}
  if(g===1)Object.assign(p,{angle:0,x:(i-(n-1)/2)*2,z:3})
- if(g===5)Object.assign(p,{x:-3,z:i*1.5-2})
- if(g>=6)Object.assign(p,{x:side(i)*4,z:i>1?2:-1})
+ if(g===5)Object.assign(p,{x:-3,z:(i-(n-1)/2)*Math.min(1.5,8/n)})
+ if(g>=6)Object.assign(p,{x:side(i)*4,z:(Math.floor(i/2)-(Math.ceil(n/2)-1)/2)*2.4})
  if(g===9)Object.assign(p,{x:(i-(n-1)/2)*3,z:2})
  if(g===10)Object.assign(p,{angle:0,x:lane(i,n),z:4})
  s.p.push(p)
@@ -66,13 +67,13 @@ export function step(s,dt,inputs){
  if(g===2&&(s.fuse-=dt)<=0){let p=ps[s.bomb];p.score=Math.max(0,p.score-4);p.stun=1;fx(s,p,'#ff381d');s.bomb=(s.bomb+1)%n;s.fuse=6}
  if(b)b.lock-=dt
  for(let p of ps){
-  let i=p.i,sd=side(i);p.cd-=dt;p.flash-=dt;p.stun-=dt;p.hit-=dt;p.aim=Math.sin(s.t*3.7+i)
+  let i=p.i,sd=side(i);p.action=Math.max(0,p.action-dt);p.cd-=dt;p.flash-=dt;p.stun-=dt;p.hit-=dt;p.aim=Math.sin(s.t*3.7+i)
   const u=p.bot?bot(s,p):inputs[p.id]||{}
   let x=u.x||0,z=g===1||g===10?0:u.z||0
   if(g>=6&&g<=9&&u.assist&&!x&&!z){
    let tx,tz
-   if(g===6){tx=b.x+sd*.85;tz=b.z}
-   if(g===7||g===8){tx=sd*(g===7?4.9:5.3);tz=b.z+b.vz*.21}
+   if(g===6){tx=b.x+sd*.85;tz=b.z+(Math.floor(i/2)-(Math.ceil(n/2)-1)/2)*.77}
+   if(g===7||g===8){tx=sd*(g===7?4.9:5.3);tz=b.z+b.vz*.21+(n>2?(i<2?-.55:.55):0)}
    if(g===9){const spot=s.o.find(a=>a.type==='spot'&&a.i===i);tx=spot.x;tz=spot.z}
    x=(tx-p.x)*2.7;z=(tz-p.z)*3
   }
@@ -81,7 +82,8 @@ export function step(s,dt,inputs){
   if(g===6&&Math.abs(b.z)>4.94&&Math.abs(b.vz)<.3)b.vz=-Math.sign(b.z)*1.5
   p.run=!!(Math.abs(x)+Math.abs(z)>.1||g===1)
   if(p.run)p.angle=Math.atan2(-x,g===1?1:-z)
-  if(g===7||g===8)p.angle=sd*1.57
+  if(g===7||g===8||g===6&&p.action)p.angle=sd*1.57
+  if(!p.action)p.lefty=!!u.left
   if(g===9)p.angle=Math.atan2(p.x,p.z+4)
   p.x+=(x*5.9+p.vx)*dt;p.z+=(z*5.9+p.vz)*dt
   p.vx*=Math.exp(-3.7*dt);p.vz*=Math.exp(-3.7*dt)
@@ -102,6 +104,12 @@ export function step(s,dt,inputs){
   if(swing)fx(s,p,'#fff081')
   let q=closest(p,ps.filter(a=>a!==p&&a.stun<=0))
   p.cd=.33;p.flash=.2
+  if(g>=6){
+   if(g===10&&s.o.some(a=>a.type==='bowl'&&a.i===i))continue
+   p.power=power;p.motion=!!swing;p.lefty=swing?!!swing.left:!!u.left
+   p.span=.61-.25*power;p.action=p.span;p.cd=Math.max(.32,p.span*.68)
+   if(g===6)p.angle=sd*1.57
+  }
   if(g===0){p.cd=.48;fx(s,p,colors[i]);if(q&&dist(p,q)<2.25){p.angle=Math.atan2(p.x-q.x,p.z-q.z);const l=Math.max(.01,dist(p,q));q.vx=(q.x-p.x)/l*17;q.vz=(q.z-p.z)/l*17;q.by=i;q.hit=.23;q.stun=.13;p.score++}}
   if(g===1)p.cd=.69
   if(g===2&&i===s.bomb&&q&&dist(p,q)<2.35){s.bomb=q.i;q.cd=.82;p.score+=2;fx(s,q,'#fa0')}
@@ -112,15 +120,15 @@ export function step(s,dt,inputs){
    else if(dist(p,{x:0,z:0})<1.85&&p.carry){if(p.carry===s.order+1){p.carry=4;p.progress=s.order}else if(p.carry!==4)p.carry=0}
    else if(dist(p,{x:6,z:0})<1.9&&p.carry===4){if(p.progress===s.order){p.score+=5;s.order=(s.order+1+Math.floor(Math.random()*2))%3;fx(s,p,'#66ffa1')}p.carry=0}
   }
-  if(g===6&&dist(p,b)<1.95&&b.lock<=0){b.vx=-sd*(10+power*6);b.vz=clamp(-b.z*1.55+z*4+curve*3,-8,8);b.lock=.24;fx(s,b,'white')}
+  if(g===6&&dist(p,b)<1.95&&b.lock<=0){b.vx=-sd*(7.5+power*13);b.vz=clamp(-b.z*1.55+z*4+curve*3,-8,8);b.striker=i;b.lock=.24;fx(s,b,'white')}
   if((g===7||g===8)&&dist(p,b)<2.1&&b.y<2.8&&b.lock<=0&&b.vx*sd>0){
-   b.vx=-sd*(g===7?5+power*2:6.6+power*3);b.vz=clamp(z*3.5-b.z*.85+curve*3,-4,4);b.y=1.45;b.vy=g===7?7.6-power:4.9-power;b.bounce=0;b.lock=.26;fx(s,b,'white')
+   b.vx=-sd*(g===7?4.65+power*4.2:5.7+power*7.8);b.vz=clamp(z*3.5-b.z*.85+curve*3,-4,4);b.y=1.45;b.vy=g===7?8.45-power*3.4:5.1-power*2.3;b.bounce=0;b.striker=i;b.lock=.26;fx(s,b,'white')
   }
   if(g===9){
    let a=s.o.find(a=>a.type==='spot'&&a.i===i)
-   if(dist(p,a)<1.05){let good=swing?Math.abs(p.aim)<.32+power*.36:Math.abs(p.aim)<.28;p.cd=.85;s.o.push({type:'hoop',x:p.x,z:p.z,ox:p.x,oz:p.z,i,good,miss:good?0:Math.sign(p.aim)*1.75,t:0});if(good){a.x=rng(6);a.z=2+rng(2.5)}}
+   if(dist(p,a)<1.05){let good=swing?Math.abs(p.aim)<.19+power*.65:Math.abs(p.aim)<.28;p.cd=.85;s.o.push({type:'hoop',x:p.x,z:p.z,ox:p.x,oz:p.z,i,good,miss:good?0:Math.sign(p.aim)*1.75,force:power,t:0});if(good){a.x=rng(6);a.z=2+rng(2.5)}}
   }
-  if(g===10&& !s.o.some(a=>a.type==='bowl'&&a.i===i)){s.o.push({type:'bowl',x:p.x,z:3.6,i,vx:swing?curve*1.9+p.aim*.65:p.aim*2.6,speed:5+power*5});p.cd=1.32}
+  if(g===10&& !s.o.some(a=>a.type==='bowl'&&a.i===i)){s.o.push({type:'bowl',x:p.x,z:3.6,i,vx:swing?curve*1.9+p.aim*.65:p.aim*2.6,speed:4.8+power*8,radius:.55+.42*power});p.cd=1.32}
  }
  if(g===1){for(let a of s.o){a.z+=dt*(6+s.t*.065);for(let p of ps)if(p.stun<=0)if(Math.abs(a.x-p.x)<1.37&&Math.abs(a.z-p.z)<.55&&p.y<.68){p.stun=.5;p.score=Math.max(0,p.score-6);p.hit=.38}}s.o=s.o.filter(a=>a.z<6)}
  if(g===3){
@@ -137,13 +145,13 @@ export function step(s,dt,inputs){
  if(Math.abs(b.z)>5.1){b.z=clamp(b.z,-5.1,5.1);b.vz*=-1}
  if(g!==6){b.vy-=dt*9;b.y+=b.vy*dt;if(b.y<.32){b.y=.32;b.vy=4.7;b.bounce++}}
  if(g===6&&Math.abs(b.x)>7.7&&Math.abs(b.z)>2){b.vx*=-1;b.x=clamp(b.x,-7.7,7.7)}
- if(Math.abs(b.x)>7.9||b.bounce>=(g===7?1:2)){let w=b.x>0?0:1;s.team[w]++;fx(s,b,colors[w]);serve(s,b.x>0?-1:1);if(g===6){ps.forEach(p=>{p.x=side(p.i)*4;p.z=p.i>1?2:-1});s.ball.vx=b.x>0?2:-2}}
+ if(Math.abs(b.x)>7.9||b.bounce>=(g===7?1:2)){let w=b.x>0?0:1;s.team[w]++;fx(s,b,colors[w]);serve(s,b.x>0?-1:1);if(g===6){ps.forEach(p=>{p.x=side(p.i)*4;p.z=(Math.floor(p.i/2)-(Math.ceil(n/2)-1)/2)*2.4});s.ball.vx=b.x>0?2:-2}}
  ps.forEach(p=>p.score=s.team[p.i%2])
  }
  if(g===9||g===10){
  for(let a of [...s.o]){
- if(a.type==='hoop'){a.t+=dt*1.28;a.x=a.ox*(1-a.t)+a.miss*a.t;a.z=a.oz*(1-a.t)-4*a.t;a.y=1+a.t*1.5+Math.sin(a.t*Math.PI)*3;if(a.t>=1){a.dead=true;if(a.good){ps[a.i].score+=3;fx(s,a,'#ffff33')}}}
- if(a.type==='bowl'){a.z-=dt*a.speed;a.x+=a.vx*dt;for(let pin of s.o)if(pin.type==='pin'&&pin.i===a.i&&!pin.dead&&dist(a,pin)<.77){pin.dead=true;ps[a.i].score++;fx(s,pin,'white')}
+ if(a.type==='hoop'){a.t+=dt*(.91+.78*a.force);a.x=a.ox*(1-a.t)+a.miss*a.t;a.z=a.oz*(1-a.t)-4*a.t;a.y=1+a.t*1.5+Math.sin(a.t*Math.PI)*(2.1+1.65*a.force);if(a.t>=1){a.dead=true;if(a.good){ps[a.i].score+=3;fx(s,a,'#ffff33')}}}
+ if(a.type==='bowl'){a.z-=dt*a.speed;a.x+=a.vx*dt;for(let pin of s.o)if(pin.type==='pin'&&pin.i===a.i&&!pin.dead&&dist(a,pin)<a.radius){pin.dead=true;ps[a.i].score++;fx(s,pin,'white')}
  if(a.z<-5.55){s.o=s.o.filter(q=>q.i!==a.i);rack(s,ps[a.i])}}
  }s.o=s.o.filter(a=>!a.dead)}
 }

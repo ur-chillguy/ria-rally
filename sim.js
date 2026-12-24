@@ -1,9 +1,10 @@
-import {games,start,step} from './game.js'
+import {games,start,step,limit} from './game.js'
 import assert from 'node:assert/strict'
 let seed=47
 Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296)
-for(let n of [2,3,4]){
+for(let n of [2,3,4,5,6,7,8]){
  for(let i=0;i<games.length;i++){
+ if(n>limit(i))continue
  const s=start(i,Array.from({length:n},(_,k)=>({id:'p'+k,bot:true})))
  for(let frame=0;frame<=2700;frame++){
   step(s,1/60,{})

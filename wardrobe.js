@@ -1,3 +1,4 @@
+import {blendBones} from './pose.js'
 import * as T from 'three'
 const unpack=(s,C=Float32Array)=>new C(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer)
 let catalog,rig,files={},selection={},sex=0,version=0,parts=[]
@@ -81,8 +82,9 @@ export function custom(p,parent){
   }
   return {...a,dest}
  })
- return (time,move)=>{
- let m=clips[+move],offset=Math.floor(time*30)%(m.length/(16*nb))*16*nb
+ const buf=new Float32Array(nb*16)
+ return (time,move,sportPose)=>{
+ let m=blendBones(clips[+(move&&!sportPose)],nb,time,sportPose,buf,move&&sportPose&&!sportPose.t?clips[1]:null),offset=0
  for(let {pos,j,w,anchor,dest} of items){
   for(let i=0;i<pos.length/3;i++){
    let x=0,y=0,z=0,a=pos[3*i],b=pos[3*i+1],c=pos[3*i+2]

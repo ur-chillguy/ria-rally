@@ -1,10 +1,15 @@
+import {pose} from './pose.js'
 import {village,loadTown} from './village.js'
 import {loadHeroes} from './wardrobe.js'
 import * as T from 'three'
 import {games,colors,lane} from './game.js'
 import {custom} from './wardrobe.js'
-const r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
+let r
+function initRenderer(){
+ if(r)return
+ r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
 r.setPixelRatio(Math.min(1.6,devicePixelRatio))
+}
 const cam=new T.OrthographicCamera(),mats={},geos={}
 let scene,world,dynamic,actors,base,host,old='',live=false
 function group(parent,x=0,y=0,z=0){let o=new T.Group;parent.add(o);o.position.set(x,y,z);return o}
@@ -15,6 +20,16 @@ function mesh(root,shape,c,x,y,z,w,h,d){
 }
 const box=(a,...p)=>mesh(a,'cube',...p),ball=(a,c,x,y,z,w,h=w,d=w)=>mesh(a,'ball',c,x,y,z,w,h,d),disc=(a,c,x,y,z,w,h=.04,d=w)=>mesh(a,'disc',c,x,y,z,w,h,d),ring=(a,c,x,y,z,w)=>{let o=mesh(a,'ring',c,x,y,z,w,w,w);o.rotation.x=Math.PI/2;return o}
 const white='#fff9db',navy='#272445',gold='#ffbb24'
+const tags=[]
+function numberTag(i){
+ if(!tags[i]){
+  let el=document.createElement('canvas');el.width=el.height=96
+  let ctx=el.getContext('2d');ctx.fillStyle=colors[i];ctx.strokeStyle='white';ctx.lineWidth=5;ctx.beginPath();ctx.arc(48,48,43,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='white';ctx.textAlign='center';ctx.font='900 62px sans-serif';ctx.fillText(i+1,48,71)
+  let map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace
+  tags[i]=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));tags[i].scale.setScalar(.67);tags[i].renderOrder=20
+ }
+ return tags[i]
+}
 function avatar(i,p){
  let c=colors[i],a=group(world),b=group(a),suit=[c,navy,'#faf1cb','#38a69a'][p.look%4]||c
  disc(a,'#244276',0,.038,0,1,.018,.68).material= mats.shade??=new T.MeshBasicMaterial({color:'#27194b',transparent:true,opacity:.38,depthWrite:false})
@@ -82,7 +97,8 @@ function board(g,n){
 }
 function food(par,k,x,y,z){ball(par,['', '#ff3d3d','#ffd33c','#64e54d','#fff7d0'][k],x,y,z,.79,k===4?.29:.73);if(k!==4)ball(par,'#197748',x,y+.35,z,.3,.17,.27);else ball(par,'#fa8844',x,y+.15,z,.55,.28,.54)}
 let floating,cloudFx=[]
-export const ready=Promise.all([loadHeroes(),loadTown()]).then(()=>{invalidate()})
+let loading
+export function ready(){return loading??=Promise.all([loadHeroes(),loadTown()]).then(invalidate)}
 function init(s,parent,key,playing){
  for(let actor of actors||[])if(actor.skin)actor.b.traverse(o=>{if(o.isMesh&&o.material.map){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}})
  old=key;host=parent;parent.append(r.domElement)
@@ -91,10 +107,11 @@ function init(s,parent,key,playing){
  world=group(scene);dynamic=group(world);floating=village(world,!playing);cloudFx=[]
  if(playing)board(s.g,s.p.length)
  else for(let i=0;i<22;i++)cloudFx.push(ball(floating,'#c7faff',0,0,0,.105))
- actors=s.p.map((p,i)=>avatar(i,p))
+ actors=s.p.map((p,i)=>avatar(i,playing&&s.g>=6?{...p,blade:false}:p))
 }
 export function invalidate(){old=''}
 export function draw(s,parent,playing){
+ initRenderer()
  let key=[s.g,playing,s.p.map(p=>[p.look,p.blade,p.wings,p.id].join(':')).join('/')].join('-')
  if(old!==key)init(s,parent,key,playing)
  let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return
@@ -112,31 +129,64 @@ export function draw(s,parent,playing){
   for(let p of s.p){
    const {a,b,skin}=actors[p.i]
    const off=p.i-(s.p.length-1)/2
-   a.position.set(off*(s.p.length>2?2.21:3.4),.4,2.65)
-   a.scale.setScalar(s.p.length>2?1.6:2.1)
+   a.position.set(s.p.length>4?(p.i%4-1.5)*1.87:off*(s.p.length>2?2.21:3.4),.4,s.p.length>4?(p.i<4?1.47:3.65):2.65)
+   a.scale.setScalar(s.p.length>4?1.22:s.p.length>2?1.6:2.1)
    b.rotation.y=Math.PI+Math.sin(t*.93+p.i)*.17-off*.2
    if(skin)skin(t+p.i*.6,false)
-   ring(dynamic,colors[p.i],a.position.x,.445,2.65,a.scale.x*1.42)
+   ring(dynamic,colors[p.i],a.position.x,.445,a.position.z,a.scale.x*1.42)
   }
   r.render(scene,cam);return
  }
+ const held=new Set(),release=new Map()
  for(let p of s.p){
  let {a,b,limbs,skin}=actors[p.i],c=colors[p.i];a.position.set(p.x,0,p.z);b.rotation.y=p.angle;b.position.y=p.y+.045+(p.run?.09*Math.abs(Math.sin(t*12)):Math.sin(t*3)*.023)
- b.rotation.z=p.hit>0?.4:p.flash>0?Math.sin(p.flash*16)*.24:0;b.rotation.x=p.flash>0?-.23:0
- if(skin)skin(Math.max(0,t),p.run)
- if(g===8||g===7||g===10||g===6||g===9){
- let swing=Math.max(0,p.flash)*5
- if(g===8){let arm=group(dynamic,p.x,p.y+.92,p.z)
- arm.rotation.y=(p.i%2?1:-1)*(1.4+swing*2.1)
- box(arm,navy,0,0,-.63,.1,.1,.68)
- let hoop=mesh(arm,'ring',gold,0,0,-1.26,.78,.96,.85);hoop.rotation.y=1.57
- for(let j=-2;j<=2;j++)box(arm,white,0,j*.125,-1.26,.025,.024,.59)}
- if(swing>0){let q=ring(dynamic,gold,p.x,p.y+.3,p.z,1.65+(1-swing)*1.7);q.rotation.x=1.27}
+ const sport=g>=6?pose(p,g):null
+ b.rotation.z=p.hit>0?.4:!sport&&p.flash>0?Math.sin(p.flash*16)*.24:0;b.rotation.x=!sport&&p.flash>0?-.23:0
+ if(sport){
+  b.position.y+=sport.jump
+  const arm=group(dynamic,p.x,b.position.y,p.z);arm.rotation.y=p.angle
+  const grip=group(arm,...sport.palm.toArray())
+  if(g===8){
+   grip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),sport.shaft)
+   box(grip,navy,0,.17,0,.115,.65,.115)
+   box(grip,white,0,.48,0,.07,.31,.07)
+   mesh(grip,'ring',gold,0,.94,0,.77,.89,.95)
+   for(let j=-2;j<=2;j++){
+    box(grip,white,j*.11,.94,0,.018,.71-Math.abs(j)*.066,.021)
+    box(grip,white,0,.94+j*.13,0,.61-Math.abs(j)*.05,.022,.021)
+   }
+  }
+  // Keep the contact point on the animated limb, while physics responds immediately.
+  if(s.ball?.striker===p.i&&s.ball.lock>0&&p.action>0&&sport.t>.12&&sport.t<.47){
+   const point=g===6?sport.foot.clone():sport.palm.clone()
+   if(g===8)point.addScaledVector(sport.shaft,.94)
+   point.z-=g===8?.1:.25
+   const v=arm.localToWorld(point)
+   release.set(s.ball,[v,Math.sin(Math.PI*(sport.t-.12)/.35)**2])
+  }
+  if(g===9||g===10){
+   let shot=s.o.find(q=>q.i===p.i&&(q.type==='hoop'||q.type==='bowl'))
+   if(shot&&sport.t>=.25&&sport.t<.44){
+    let v=grip.localToWorld(new T.Vector3(g===9?-sport.side*.24:sport.side*.13,g===9?.085:-.14,-.1))
+    release.set(shot,[v,(.44-sport.t)/.19])
+   }
+   if(!shot||p.action>0&&sport.t<.25){
+    if(shot)held.add(shot)
+    let q=ball(grip,g===9?'#fd8028':c,g===9?-sport.side*.24:sport.side*.13,g===9?.085:-.14,-.1,.64)
+    if(g===9)mesh(grip,'ring',navy,q.position.x,q.position.y,q.position.z,.67,.67,.67)
+   }
+  }
+  if(p.action>0){
+   let pulse=ring(dynamic,p.power>.72?'#ff7823':p.power>.4?gold:'#b3ffff',p.x,.14,p.z,1.58+sport.t*(.67+p.power*1.4));pulse.rotation.x=1.41
+   if(sport.t<.6)for(let k=0;k<5;k++)ball(arm,white,(k-2)*.23,.9+k*.1,-.51-sport.t*(2+p.power),.085)
+  }
  }
+ if(skin)skin(Math.max(0,t),p.run,sport)
  for(let i=0;i<2;i++){let [leg,arm]=limbs[i],k=p.run?Math.sin(t*14+i*Math.PI):0;leg.rotation.x=k*.75;arm.rotation.x=p.flash>0?1.9:-k*.85}
  let hue=g>=6&&g<=8?colors[p.i%2]:c
  ring(dynamic,hue,p.x,.071,p.z,1.45)
- mesh(dynamic,'cone',hue,p.x,2.34+p.y,p.z,.38,.37,.38).rotation.x=Math.PI
+ mesh(dynamic,'cone',c,p.x,2.34+p.y+(sport?.jump||0),p.z,.38,.37,.38).rotation.x=Math.PI
+ if(s.p.length>4){const text=numberTag(p.i);text.position.set(p.x,2.95,p.z);dynamic.add(text)}
  if(g===2&&s.bomb===p.i){ball(dynamic,navy,p.x,2.92,p.z,.86);ball(dynamic,'#ff502c',p.x,3.38,p.z,.29)}
  if(g===5&&p.carry)food(dynamic,p.carry,p.x,2.86,p.z)
  if(g===9||g===10){
@@ -147,7 +197,12 @@ export function draw(s,parent,playing){
  }
  if(g===1)for(let i=0;i<10;i++)for(let k of [-1,1])box(dynamic,gold,k*7.45,.05,(i*1.2+t*6)%12-6,.22,.025,.72)
  for(let o of [...s.o,...(s.ball?[s.ball]:[])]){
+ if(held.has(o))continue
  let {type,x,z,y}=o,c=colors[o.i]
+ if(release.has(o)){
+  const [v,w]=release.get(o)
+  x+=(v.x-x)*w;z+=(v.z-z)*w;y=T.MathUtils.lerp(y||.39,Math.max(.36,v.y),w)
+ }
  if(type==='bar'){box(dynamic,'#fa4e61',x,.36,z,1.93,.69,.48);box(dynamic,white,x,.7,z,.68,.025,.48)}
  if(type==='gem'){let a=mesh(dynamic,'gem',gold,x,.72+Math.sin(t*4+x)*.16,z,.75,1,.75);a.rotation.y=t*3;ball(dynamic,white,x-.1,.9,z+.18,.13)}
  if(type==='mob'){ball(dynamic,'#8e4bde',x,.58,z,1.15,1.2,1.15);for(let k of [-1,1]){mesh(dynamic,'cone',gold,x+k*.32,1.12,z,.31,.45,.31);ball(dynamic,white,x+k*.22,.83,z+.45,.19)}}

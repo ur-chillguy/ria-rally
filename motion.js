@@ -1,7 +1,7 @@
 // Only a normalized impulse leaves this device.
 const tips=['Dorong pendek ke depan untuk menendang.','Ayun naik saat bola turun untuk smes.','Ayun mendatar saat bola dekat raket.','Dorong ke atas dari titik tim untuk menembak.','Ayun dari bawah ke depan untuk melepas bola.']
 export function sensor(onStrike,assist){
- const box=document.querySelector('#motion'),key=box.querySelector('button'),text=box.querySelector('output'),bar=box.querySelector('meter'),hint=box.querySelector('p'),sensitivity=box.querySelector('select')
+ const box=document.querySelector('#motion'),key=box.querySelector('button'),text=box.querySelector('output'),bar=box.querySelector('meter'),hint=box.querySelector('p'),sensitivity=box.querySelector('#sensitivity')
  const follow=box.querySelector('input')
  follow.onchange=()=>assist(ready&&follow.checked)
  let g=-1,armed=false,playing=false,ready=false,start=0,count=0,noise=0,baseline=0,prev=0,timeout,last=0,peak=null,gravity=null,rest=true,quiet=0,tipTimer
@@ -34,7 +34,7 @@ export function sensor(onStrike,assist){
   const threshold=Number(sensitivity.value)+baseline*1.3
   bar.value=Math.min(1,value/(threshold*2.25))
   if(value<threshold*.55){quiet+=dt;if(quiet>.085)rest=true}else quiet=0
-  if(!peak&&rest&&value>=threshold&&t-last>390){
+  if(!peak&&rest&&value>=threshold&&t-last>285){
    peak={t,v:0,side:0,up:0};rest=false
   }
   if(!peak)return
@@ -44,12 +44,12 @@ export function sensor(onStrike,assist){
    peak.side=Math.sin(rad)*a[1]+Math.cos(rad)*a[0]
    peak.up=Math.cos(rad)*a[1]-Math.sin(rad)*a[0]
   }
-  if(t-peak.t<48&&value>threshold*.55)return
-  const power=Math.min(1,Math.max(.12,(peak.v-threshold*.55)/(threshold*2.2)))
+  if(t-peak.t<13&&value>threshold*.55&&value<threshold*3.6)return
+  const power=Math.min(1,.12+.88*Math.pow(Math.max(0,(peak.v-threshold)/(threshold*3.25)),.81))
   const curve=Math.max(-1,Math.min(1,peak.side/Math.max(peak.v,1)))
   peak=null;last=t
-  if(playing&&g>=6)onStrike({power,curve})
-  ui((playing?'Ayun ':'Tes ')+Math.round(power*100)+'%');clearTimeout(tipTimer);tipTimer=setTimeout(()=>ui('Siap'),650)
+  if(playing&&g>=6)onStrike({power,curve,left:document.querySelector('#hand').value==='L'})
+  ui((power<.35?'Pelan ':power<.7?'Sedang ':'Kencang ')+Math.round(power*100)+'%');clearTimeout(tipTimer);tipTimer=setTimeout(()=>ui('Siap'),650)
  }
  key.onclick=async()=>{
   if(armed){stop();return}

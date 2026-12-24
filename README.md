@@ -1,6 +1,6 @@
 # Ria Rally
 
-Party dan olahraga 3D untuk 1–4 pemain. [Buka game](https://ur-chillguy.github.io/ria-rally/).
+Party dan olahraga 3D untuk 1–8 pemain. Semua game Party dan Mini Futsal mendukung delapan pemain. Tenis, voli, basket, dan bowling mendukung empat pemain. [Buka game](https://ur-chillguy.github.io/ria-rally/).
 
 Pilih permainan dan tekan **Main sekarang** untuk melawan CPU. P1 pakai WASD dan Spasi. Klik **+ Pemain 2** untuk bermain satu keyboard dengan tombol panah dan Enter. Tiap ronde berlangsung 45 detik.
 
@@ -10,11 +10,13 @@ Pilih permainan dan tekan **Main sekarang** untuk melawan CPU. P1 pakai WASD dan
 3. Host kembali ke lobi, pilih permainan lalu mulai. Joystick kiri untuk bergerak, tombol kanan untuk aksi. Tekan dan tahan untuk mengulangi aksi.
 4. Setelah ronde berakhir host bisa mengulang atau ganti permainan. Room hilang saat tab host ditutup. Jangan bagikan kode room ke publik.
 
+Pada versi HTTPS, koneksi Langsung menggunakan WebRTC jika perangkat bisa terhubung langsung. Relay menggunakan Supabase sebagai cadangan. Angka ms mengukur waktu pulang-pergi pesan ke host. Aktifkan Layar saja sebelum memasangkan delapan HP. Setiap kartu game menunjukkan kapasitas pemain.
+
 ## LAN tanpa internet
 Gunakan Node.js 22+ dan jalankan `npm ci` sekali selama terhubung. Jalankan `npm start` dan buka alamat lokal yang dicetak terminal. Semua pemain harus di jaringan privat yang sama. Server hanya melayani file game dan pesan WebSocket. Matikan dengan Ctrl+C.
 
 ## Ayunan HP
-Gunakan versi HTTPS di browser HP, pilih salah satu olahraga di host, lalu tekan Aktifkan ayunan di HP. Jika diminta, beri izin sensor. Diamkan perangkat sekitar satu detik. Tes dengan gerakan pendek sambil memegang erat HP. Indikator menampilkan kekuatan. Pilih Sensitif jika gerakan kecil tidak terbaca. Pilih Berat bila terlalu mudah terpicu.
+Gunakan versi HTTPS di browser HP, pilih salah satu olahraga di host, lalu tekan Aktifkan ayunan di HP. Jika diminta, beri izin sensor. Diamkan perangkat sekitar satu detik. Tes dengan gerakan pendek sambil memegang erat HP. Pilih tangan kiri atau kanan. Indikator menampilkan tenaga ayunan. Tenaga memengaruhi laju dan lintasan bola, daya tendangan, kecepatan tembakan atau jangkauan tumbukan pin. Pilih Sensitif jika gerakan kecil tidak terbaca. Pilih Berat bila terlalu mudah terpicu.
 
 Gerak otomatis mendekatkan karakter ke posisi pukul untuk futsal, tenis, voli, dan basket. Joystick mengambil alih saat digerakkan. Untuk bowling, tentukan posisi kiri atau kanan dengan joystick, kemudian ayun. Arah dan kekuatan diperkirakan dari lonjakan sensor, bukan pelacakan posisi absolut. Tombol aksi selalu tersedia. HTTP LAN biasa di HP umumnya tidak menerima akses sensor.
 
