@@ -1,0 +1,173 @@
+import {start,step,games,colors} from './game.js'
+import {draw,invalidate} from './stage.js'
+import {connect,lan} from './net.js'
+import {mount,apply} from './wardrobe.js'
+import QR from 'qrcode'
+const $=s=>document.getElementById(s),rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join(''),clean=s=>String(s||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,13)||'Tamu'
+let guest=false,id=rnd(),net,online=false,code='',game=0,filter=0,preview,state,playing=false,ended=false,mirror=false,padId=-1,latest=0,enabled=true,extra=false,stamp=0,pressed=false,modalKind='',live=false,frame=0,onlyHost=false
+const me={id:'host',name:'Kamu',look:0,wings:false,blade:false},kb2={id:'two',name:'Pemain 2',look:2},remote=new Map(),keys=new Set(),input={x:0,z:0,a:false},hostInput={},modal=$('modal')
+let helpTimer
+function toast(t){$('toast').hidden=false;$('toast').textContent=t;clearTimeout(helpTimer);helpTimer=setTimeout(()=>$('toast').hidden=true,3200)}
+function dialog(kind,html){modalKind=kind;$('content').innerHTML=html;if(!modal.open)modal.showModal()}
+$('close').onclick=()=>modal.close()
+function roster(){return [...(enabled?[me]:[]),...(extra?[kb2]:[]),...Array.from(remote.values(),r=>r.user)]}
+function players(){
+ const a=roster();while(a.length<2)a.push({id:'bot'+a.length,name:['Lumi','Mochi'][a.length],bot:true,look:a.length+1})
+ return a
+}
+function render(){
+ const [name,desc,verb,icon,color]=games[game]
+ $('tag').textContent=(game>=6?'SPORTS':'PARTY')+'  /  1–4 PEMAIN  /  45 DETIK'
+ $('title').textContent=name;$('desc').textContent=desc
+ $('people').innerHTML=players().map((p,i)=>'<span class="badge" style="--c:'+colors[i]+'">'+clean(p.name)+(p.bot?' · CPU':'')+'</span>').join('')
+ $('play').textContent=roster().length>1?'Mulai ronde →':'Main sekarang →'
+ $('play').disabled=!roster().length
+ $('add').textContent=extra?'Lepas P2':'+ Pemain 2';$('add').disabled=!extra&&roster().length>=4
+ $('help').textContent=enabled?'P1 · WASD + Spasi'+(extra?'   /   P2 · Panah + Enter':'  •  HP lewat Main bareng'):'Layar host • kontrol lewat HP'
+ $('grid').replaceChildren()
+ games.forEach(([n,,,emoji,c],i)=>{
+ if(filter===1&&i>=6||filter===2&&i<6)return
+ let el=document.createElement('button');el.className='tile'+(i===game?' active':'');el.style.setProperty('--c','#'+c);el.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span>'+emoji+'</span>'+n
+ el.onclick=()=>{game=i;render();if(innerWidth<=830)$('preview').scrollIntoView({behavior:'smooth'})};$('grid').append(el)
+ })
+ preview=start(game,players());preview.p.forEach((p,i)=>{p.angle=Math.PI;p.x=(i-(preview.p.length-1)/2)*2.5;p.z=2})
+ if(game===1)preview.o=[{type:'bar',x:3,z:-1},{type:'bar',x:-2,z:-3}]
+ if(game===3)preview.o=[{type:'mob',x:-4,z:0},{type:'mob',x:3,z:-2}]
+}
+Array.from($('filters').children).forEach((b,i)=>b.onclick=()=>{filter=i;for(let el of $('filters').children)el.classList.toggle('on',el===b);if(i===1&&game>=6)game=0;if(i===2&&game<6)game=6;render()})
+$('add').onclick=()=>{extra=!extra;render()}
+function styleDialog(join=''){
+ dialog('style','<h2>'+(join?'Gabung room':'Ganti gaya')+'</h2><label>Nama pemain<input id="nick" maxlength="13"></label><label>Set karakter<select id="style"><option>Rubah</option><option>Beruang</option><option>Penjelajah</option><option>Rubah laut</option></select></label><div class="row"><label><input type="checkbox" id="wing"> Sayap</label><label><input type="checkbox" id="sword"> Pedang</label></div><br><div id="local"></div><button class="go" id="save">'+(join?'Masuk →':'Pakai gaya')+'</button>')
+ $('nick').value=join?'Tamu '+id.slice(0,2):me.name;$('style').selectedIndex=me.look;$('wing').checked=me.wings;$('sword').checked=me.blade
+ if(!join)mount()
+ $('save').onclick=async()=>{
+ Object.assign(me,{name:clean($('nick').value),look:$('style').selectedIndex,wings:$('wing').checked,blade:$('sword').checked})
+ if(!join){try{await apply()}catch{toast('Model tidak bisa dipasang. Coba set lain.');return}}
+ modal.close();invalidate()
+ if(join)enter(join,true);else render()
+ }
+}
+$('outfit').onclick=()=>styleDialog()
+function status(ok){online=ok;$('network').textContent=ok?(lan?'● LAN':'● Online'):'○ Menghubungkan…';if($('linkState'))$('linkState').textContent=$('network').textContent}
+function enter(c,isGuest){
+ code=c;guest=isGuest;status(false)
+ if(guest){$('home').hidden=true;$('pad').hidden=false;$('room').textContent='Keluar';$('room').onclick=()=>location.assign(location.href.split('#')[0]+'#exit');$('padInfo').textContent='Mencari host…';latest=Date.now()}
+ net=connect(c,receive,status)
+}
+addEventListener('hashchange',()=>location.reload())
+async function room(){
+ if(!net)enter(rnd(),false)
+ let url=new URL(location.href);url.hash=code
+ if(lan&&['localhost','127.0.0.1'].includes(url.hostname))url.hostname=await (await fetch('address')).text()
+ dialog('room','<h2>Main bareng</h2><div id="linkState" class="hint"></div><p>Scan pakai HP '+(lan?'di Wi-Fi yang sama':'atau kirim link ke teman')+'. Room aktif selama tab host terbuka.</p><canvas id="qr"></canvas><div class="code">'+code+'</div><div class="row"><button id="copy">Salin link</button><button id="done">Ke lobi</button></div><p id="num"></p><label><input id="tv" type="checkbox"> Layar saja, semua pemain pakai HP</label><hr><label>Gabung room lain<input id="joinCode" placeholder="Kode 10 karakter" maxlength="12"></label><button id="join">Gabung</button>')
+ $('linkState').textContent=$('network').textContent
+ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(url.href);$('copy').textContent='Tersalin ✓'}catch{prompt('Link room',url.href)}}
+ $('tv').checked=!enabled;$('tv').onchange=()=>{if(enabled){enabled=false;extra=false}else if(remote.size<4)enabled=true;$('tv').checked=!enabled;render()}
+ $('done').onclick=()=>modal.close()
+ $('join').onclick=()=>{let c=$('joinCode').value.replace(/\s/g,'').toUpperCase();if(/^[A-Z2-9]{10}$/.test(c)&&c!==code)location.hash=c;else $('num').textContent='Cek kembali kode room.'}
+ await QR.toCanvas($('qr'),url.href,{width:178,margin:2})
+}
+$('room').onclick=room
+function receive(m){
+ if(!m||typeof m!=='object')return
+ if(guest){
+ if(m.k==='deny'&&m.id===id){$('padInfo').textContent='Room penuh atau ronde sedang berlangsung.';return}
+ if(m.k!=='frame'||!games[m.g]||!Array.isArray(m.users))return
+ latest=Date.now();padId=m.users.findIndex(a=>a.id===id)
+ if(padId<0)return
+ const changed=playing!==m.playing||game!==m.g||ended!==m.end||!state
+ game=m.g;playing=m.playing;ended=m.end;state=m.s||null
+ if(changed||!live){
+ live=true;$('fire').textContent=games[game][2]
+ $('padInfo').innerHTML='<h2>'+games[game][0]+'</h2><span class="badge" style="--c:'+colors[padId]+'">'+clean(me.name)+' · P'+(padId+1)+'</span><p>'+games[game][1]+'</p><div id="stat"></div>'
+ }
+ if($('stat'))$('stat').textContent=ended?'Ronde selesai · '+result(state):playing?'Skor '+Math.floor(state.p[padId]?.score||0)+'  •  '+Math.ceil(state.left)+' detik':'Terhubung • tunggu host mulai'
+ $('match').hidden=!(mirror&&playing);return
+ }
+ if(!/^[A-Z2-9]{10}$/.test(m.id))return
+ let rec=remote.get(m.id)
+ if(!rec&&m.k==='hi'){
+ if(playing||roster().length>=4){net.send({k:'deny',id:m.id});return}
+ rec={user:{id:m.id,name:clean(m.name),look:Math.abs(+m.look||0)%4,wings:!!m.wings,blade:!!m.blade},u:{},at:Date.now()};remote.set(m.id,rec);render()
+ }
+ if(!rec)return
+ rec.at=Date.now()
+ if(m.k==='move'){let v=n=>Number.isFinite(n)?Math.min(1,Math.max(-1,n)):0;rec.u={x:v(m.x),z:v(m.z),a:!!m.a||rec.u.a&&rec.tap};rec.tap=!!m.a}
+}
+let lastPacket='',lastSend=0,lastBeat=0
+setInterval(()=>{
+ if(!net)return
+ const now=Date.now()
+ if(guest){
+ if(now-latest>6000){live=false;padId=-1;$('padInfo').textContent='Belum dapat sinyal host. Cek kode dan koneksi.'}
+ if(padId<0){if(now-lastBeat>1200){lastBeat=now;net.send({...me,id,k:'hi'})}return}
+ const m={k:'move',id,...input,a:input.a||pressed},str=JSON.stringify(m)
+ if(str!==lastPacket||now-lastSend>450){net.send(m);lastSend=now;pressed=false;lastPacket=str}
+ return
+ }
+ if($('num'))$('num').textContent=remote.size+' HP tersambung • '+Array.from(remote.values(),a=>a.user.name).join(', ')
+ for(let [k,r] of remote)if(now-r.at>9000&&!playing){remote.delete(k);render()}
+ if(now-lastBeat<(playing&&!ended?115:560))return
+ lastBeat=now
+ let m={k:'frame',users:roster(),g:game,playing,end:ended,s:playing?state:null}
+ net.send(JSON.parse(JSON.stringify(m,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)))
+},60)
+function padControl(el,fn,end){
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);fn(e)}
+ el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))fn(e)}
+ el.onlostpointercapture=end;el.oncontextmenu=e=>e.preventDefault()
+}
+padControl($('stick'),e=>{let box=$('stick').getBoundingClientRect(),x=e.clientX-box.left-box.width/2,z=e.clientY-box.top-box.height/2,k=Math.max(box.width*.31,Math.hypot(x,z));input.x=Math.round(x/k*20)/20;input.z=Math.round(z/k*20)/20;$('stick').firstChild.style.transform='translate('+input.x*57+'%,'+input.z*57+'%)'},()=>{input.x=input.z=0;$('stick').firstChild.style.transform=''})
+padControl($('fire'),()=>input.a=pressed=true,()=>input.a=false)
+$('view').onclick=()=>{mirror=!mirror;document.body.classList.toggle('mirror',mirror);$('view').textContent=mirror?'Kontrol saja':'Lihat arena';$('match').hidden=!(mirror&&playing);if(!playing)toast(mirror?'Arena otomatis muncul saat mulai':'Mode controller')}
+addEventListener('keydown',e=>{if(modal.open)return;keys.add(e.code);if(playing&&['Space','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()})
+addEventListener('keyup',e=>keys.delete(e.code))
+onblur=()=>{keys.clear();input.a=false;input.x=input.z=0}
+function play(){
+ if(!roster().length)return
+ modal.close();state=start(game,players());state.t=-3;ended=false;playing=true;keys.clear();$('match').hidden=false;$('home').hidden=true;stamp=performance.now()
+}
+$('play').onclick=play
+$('exit').onclick=()=>{modal.close();playing=ended=false;$('match').hidden=true;$('home').hidden=false;render()}
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
+function result(s){
+ if(!s)return ''
+ if(s.g===5)return 'Tim • '+s.p.reduce((v,p)=>v+p.score/5,0)+' pesanan'
+ if(s.g>=6&&s.g<=8)return s.team[0]===s.team[1]?'Seri!':s.team[0]>s.team[1]?'Tim biru menang!':'Tim merah menang!'
+ let best=Math.max(...s.p.map(p=>Math.floor(p.score))),w=s.p.filter(p=>Math.floor(p.score)===best)
+ return w.length>1?'Seri!':clean(w[0].name)+' menang!'
+}
+function finish(){
+ ended=true
+ dialog('finish','<small>HASIL RONDE</small><h2>'+result(state)+'</h2>'+[...state.p].sort((a,b)=>b.score-a.score).map(p=>'<p><b>'+clean(p.name)+'</b> · '+Math.floor(p.score)+' poin</p>').join('')+'<div class="row"><button id="lobby">Pilih game</button><button id="again" class="go">Main lagi</button></div>')
+ $('again').onclick=play;$('lobby').onclick=()=>$('exit').click()
+}
+function hud(s){
+ let g=s.g
+ $('scores').innerHTML=s.p.map(p=>'<span class="badge" style="--c:'+colors[g>=6&&g<=8?p.i%2:p.i]+'">'+clean(p.name).slice(0,9)+' '+Math.floor(p.score)+(g===3?' ♥'+p.hp:'')+'</span>').join('')
+ $('time').textContent='0:'+String(Math.ceil(s.left)).padStart(2,'0')
+ $('count').textContent=s.t<0?Math.ceil(-s.t):ended?'FINISH':''
+ $('keys').textContent=(enabled?'WASD + Spasi '+(extra?'• Panah + Enter ':''):'HP ')+'· '+games[g][2]
+ $('mission').textContent=g===2?'💣 '+clean(s.p[s.bomb].name)+' · '+s.fuse.toFixed(1):g===5?'Pesanan '+['🍅 Merah','🌽 Kuning','🥬 Hijau'][s.order]+' → Kompor → Meja':s.t<4?games[g][1]:games[g][0]
+}
+let lastHud=0,prev=0
+function loop(now){
+ requestAnimationFrame(loop)
+ if(!playing){if(guest||now-prev<45)return;prev=now;preview.t=now/1000;draw(preview,$('preview'),false);return}
+ if(!state||guest&&!mirror)return
+ if(!guest&&!ended){
+ let dt=Math.min(.12,(now-stamp)/1000);stamp=now
+ const k=v=>+keys.has(v)
+ hostInput.host={x:k('KeyD')-k('KeyA'),z:k('KeyS')-k('KeyW'),a:k('Space')}
+ hostInput.two={x:k('ArrowRight')-k('ArrowLeft'),z:k('ArrowDown')-k('ArrowUp'),a:k('Enter')}
+ for(let [id,r] of remote)hostInput[id]=Date.now()-r.at>850?{}:r.u
+ if(state.t<0)state.t+=dt
+ else{while(dt>0){let d=Math.min(dt,1/60);step(state,d,hostInput);dt-=d}if(state.left<=0)finish()}
+ for(let r of remote.values())r.tap=false
+ }
+ draw(state,$('stage'),true)
+ if(now-lastHud>85){lastHud=now;hud(state)}
+}
+render();requestAnimationFrame(loop)
+if(/^#[A-Z2-9]{10}$/.test(location.hash))styleDialog(location.hash.slice(1))
+
