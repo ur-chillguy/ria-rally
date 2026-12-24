@@ -25,11 +25,27 @@ export function pose(p,g){
   torso=side*S(0,.51,-.32,-.65);lean=S(0,-.3,.12,.46)
   jump=k*Math.sin(Math.PI*Math.min(1,t/.81))*.81;knee=-jump*.85
  }else if(g===8){
-  a=S(.57,.55,1.38,1.94);e=S(.46,.91,.15,.78)
-  const swingSide=Math.abs(p.shot||0)>.24?-Math.sign(p.shot)*(p.i%2?-1:1):side
-  yaw=swingSide*S(0,-1.18,.15,1.4);spread=S(.15,.65,.24,.15)
-  torso=swingSide*S(0,-.87,.14,.98)*k;lean=S(0,.18,.19,.13)
-  off=S(.34,1.24,.09,-.18);grip=side*(-.63)+swingSide*S(0,-.23,.75,1.43)
+  const serve=p.stroke==='serve',smash=p.stroke==='smash'
+  if(serve||smash){
+   a=S(.57,2.52,2.79,1.03);e=S(.46,1.67,.04,.4)
+   spread=S(.15,.71,.1,.34);yaw=side*S(0,-.57,.13,.83)
+   torso=side*S(0,-.64,.16,.88);lean=S(0,-.33,.14,.58)
+   off=S(.34,serve?2.87:1.74,.37,-.21);grip=side*S(-.63,-.74,.17,.44)
+   jump=Math.sin(Math.PI*Math.min(1,t/.78))*(smash?.95:.38)*k
+   thigh=jump*.45;knee=-jump*1.2
+  }else if(p.stroke==='lob'){
+   a=S(.57,.1,.99,2.36);e=S(.46,.33,.39,.31)
+   spread=S(.15,.5,.16,.25);yaw=side*S(0,-.67,.17,.43)
+   torso=side*S(0,-.54,.06,.61);lean=S(0,.38,.13,-.28)
+   off=S(.34,.89,.37,.14);grip=side*S(-.63,-.6,.42,.71)
+   thigh=S(0,.51,.21,.1);knee=-thigh*1.55
+  }else{
+   const back=p.stroke==='back',sweep=back?-side:side
+   a=S(.57,back?1.22:.55,1.38,1.94);e=S(.46,back?1.08:.91,.15,.78)
+   yaw=sweep*S(0,-1.18,back?-.5:.15,1.4);spread=S(.15,back?-.65:.65,back?-.46:.24,.15)
+   torso=sweep*S(0,-.87,back?-.27:.14,.98)*k;lean=S(0,.18,.19,.13)
+   off=S(.34,back?.75:1.24,.09,-.18);grip=side*(-.63)+sweep*S(0,-.23,.75,1.43)
+  }
  }else if(g===9){
   a=S(.46,.85,2.35,2.45);e=S(1.12,1.49,.33,.05);spread=S(.03,.06,.05,.09)
   jump=Math.sin(Math.min(1,t/.83)*Math.PI)*.49*k

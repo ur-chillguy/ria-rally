@@ -6,7 +6,7 @@ for(let n of [2,3,4,5,6,7,8]){
  for(let i=0;i<games.length;i++){
  if(n>limit(i))continue
  const s=start(i,Array.from({length:n},(_,k)=>({id:'p'+k,bot:true})))
- for(let frame=0;frame<=2700;frame++){
+ for(let frame=0;frame<=(i===8?5401:2700);frame++){
   step(s,1/60,{})
   for(const p of s.p)assert.ok([p.x,p.z,p.y,p.score].every(Number.isFinite))
   assert.ok(s.o.length<160)

@@ -1,5 +1,6 @@
+import {classify,names} from './tennis.js'
 // Only a normalized impulse leaves this device.
-const tips=['Dorong pendek ke depan untuk menendang.','Ayun naik saat bola turun untuk smes.','Ayun ke kiri atau kanan. Coba dulu di lobi dan cek panahnya.','Dorong ke atas dari titik tim untuk menembak.','Ayun dari bawah ke depan untuk melepas bola.']
+const tips=['Dorong pendek ke depan untuk menendang.','Ayun naik saat bola turun untuk smes.','↔ Forehand / backhand   ↑ Lob   ↓ Cepat untuk smash','Dorong ke atas dari titik tim untuk menembak.','Ayun dari bawah ke depan untuk melepas bola.']
 export function sensor(onStrike,assist){
  const box=document.querySelector('#motion'),key=box.querySelector('button'),text=box.querySelector('output'),bar=box.querySelector('meter'),hint=box.querySelector('p'),sensitivity=box.querySelector('#sensitivity')
  const follow=box.querySelector('input')
@@ -35,7 +36,7 @@ export function sensor(onStrike,assist){
   bar.value=Math.min(1,value/(threshold*2.25))
   if(value<threshold*.55){quiet+=dt;if(quiet>.085)rest=true}else quiet=0
   if(!peak&&rest&&value>=threshold&&t-last>285){
-   peak={t,v:0,side:0,lateral:0,weight:0};rest=false
+   peak={t,v:0,side:0,lateral:0,lift:0,weight:0};rest=false
   }
   if(!peak)return
   const rad=(screen.orientation?.angle||window.orientation||0)*Math.PI/180
@@ -43,9 +44,11 @@ export function sensor(onStrike,assist){
   const along=a[0]*cos-a[1]*sin,turn=-(w[2]*cos+w[1]*sin)/24
   // Preserve the initial stroke direction even if braking produces a stronger peak.
   const lateral=Math.abs(along)>=value*.16?along:turn
+  const up=a[0]*sin+a[1]*cos
+  const lift=Math.abs(up)>=value*.16?up:(w[1]*cos-w[2]*sin)/24
   if(value>threshold*.55){
    const factor=peak.weight?.55:1
-   peak.lateral+=lateral*factor;peak.weight+=value*factor
+   peak.lateral+=lateral*factor;peak.lift+=lift*factor;peak.weight+=value*factor
   }
   if(value>peak.v){
    peak.v=value
@@ -59,9 +62,12 @@ export function sensor(onStrike,assist){
    curve=Math.sign(ratio)*Math.min(1,Math.max(0,(Math.abs(ratio)-.14)/.68))
    if(document.getElementById('flip').checked)curve*=-1
   }
+  const left=document.querySelector('#hand').value==='L'
+  const stroke=g===8?classify(curve,peak.lift/Math.max(1,peak.weight),power,left):null
   peak=null;last=t
-  if(playing&&g>=6)onStrike({power,curve,left:document.querySelector('#hand').value==='L'})
-  ui((g===8?(curve<-.12?'← Kiri ':curve>.12?'Kanan → ':'↑ Lurus '):'')+(power<.35?'Pelan ':power<.7?'Sedang ':'Kencang ')+Math.round(power*100)+'%');clearTimeout(tipTimer);tipTimer=setTimeout(()=>ui('Siap'),650)
+  const actual=playing&&g>=6?onStrike({power,curve,left,stroke}):null
+  const arrow=curve<-.12?'←':curve>.12?'→':'•'
+  ui((g===8?names[actual||stroke]+' '+arrow+' ':(power<.35?'Pelan ':power<.7?'Sedang ':'Kencang '))+Math.round(power*100)+'%');clearTimeout(tipTimer);tipTimer=setTimeout(()=>ui('Siap'),650)
  }
  key.onclick=async()=>{
   if(armed){stop();return}

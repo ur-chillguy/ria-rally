@@ -2,7 +2,7 @@
 
 Party dan olahraga 3D untuk 1–8 pemain. Semua game Party dan Mini Futsal mendukung delapan pemain. Tenis, voli, basket, dan bowling mendukung empat pemain. [Buka game](https://ur-chillguy.github.io/ria-rally/).
 
-Pilih permainan dan tekan **Main sekarang** untuk melawan CPU. P1 pakai WASD dan Spasi. Klik **+ Pemain 2** untuk bermain satu keyboard dengan tombol panah dan Enter. Tiap ronde berlangsung 45 detik.
+Pilih permainan dan tekan **Main sekarang** untuk melawan CPU. P1 pakai WASD dan Spasi. Klik **+ Pemain 2** untuk bermain satu keyboard dengan tombol panah dan Enter. Ronde berlangsung 45 detik, kecuali Pocket Tennis yang berlangsung hingga 90 detik.
 
 ## Main bersama
 1. Host membuka **Main bareng** dan membiarkan tab terbuka di depan. Pilih **Layar saja** jika semua pemain menggunakan HP.
@@ -27,6 +27,13 @@ Versi Sky menyertakan pilihan model dan tekstur dari client yang disediakan pemi
 
 ## Pocket Tennis
 
+Pilih Tunggal 1v1 atau Ganda 2v2. P1 dan P3 bergabung di tim biru, P2 dan P4 di tim merah. Klik Rekan untuk mengganti pasangan P1. CPU mengisi slot kosong. Pilih Layar saja jika semua pemain memakai HP. Pemenang mencapai 7 poin lebih dulu atau unggul saat waktu 90 detik habis.
+
+Servis berpindah ke pemain berikutnya setiap poin. Ayunkan HP saat nama pemain muncul untuk servis. Setelah lima detik, game melakukan servis otomatis. Pegang HP erat dan coba gerakan pendek saat masih di lobi. Pilih tangan pemukul. Untuk tangan kanan, ayun ke kiri untuk forehand dan ke kanan untuk backhand. Untuk tangan kiri, arah sebaliknya. Ayun naik untuk lob dan turun cepat saat bola tinggi untuk smash. Jika bola sudah rendah, karakter memukul biasa. Miringkan arah ayunan untuk membidik.
+
+P1 memakai Spasi, Q, E untuk pukulan biasa, lob, smash. P2 memakai Enter, K, L. Tombol Pukul di HP bisa digunakan untuk servis atau saat petunjuk Smash menyala. Jalankan node tour-test.js untuk memeriksa servis, pasangan, skor, dan pukulan.
+
+
 Kamera utama mengikuti P1 dari belakang. HP dengan **Lihat arena** mengikuti pemainnya sendiri. Arah stik dan ayunan mengikuti layar masing-masing. Untuk bermain sendirian dari HP di depan TV, pilih **Layar saja** lalu pasangkan HP sebagai P1.
 
 Saat masih di lobi, aktifkan ayunan, diamkan HP sebentar lalu coba gerakan pendek ke kiri dan kanan. Periksa panah dan pilih **Balik kiri/kanan** jika dibutuhkan. Arah dan tenaga diperkirakan dari sensor gerak. Ayunan kuat mempercepat bola dan membuat pantulan pertama lebih dalam. Lingkaran kuning menandai perkiraan titik pantulan. Pada keyboard, gunakan A atau D sambil menekan Spasi untuk memilih arah.
@@ -34,4 +41,3 @@ Saat masih di lobi, aktifkan ayunan, diamkan HP sebentar lalu coba gerakan pende
 ## Galeri
 
 Pilih **Ganti gaya** di host atau pilih saat masuk dari HP. Ada 124 tampilan, termasuk empat set awal. Pilihan disimpan di browser. Model tambahan diunduh sesuai kebutuhan dari folder kits. Untuk membangun ulang paket dari arsip viewer milik proyek, jalankan python outfits.py dengan lokasi folder data sebagai argumen, lalu bangun ulang aplikasi. Jalankan node sports-test.js untuk menguji arah pukulan dan node sim.js untuk simulasi ronde.
-

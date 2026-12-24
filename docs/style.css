@@ -167,4 +167,17 @@ dialog:has(#closet){width:min(94vw,655px);padding:22px;background:linear-gradien
  .mirror #rally{top:54px}
  .mirror #match.tennis~#motion.armed{bottom:16%;width:155px}
 }
+#formats{margin:8px 0 3px}
+#formats>div{display:flex;gap:5px}
+#formats button{font-size:14px;padding:8px 5px;flex:1;background:#162d68;color:#d8edff;box-shadow:none;border:1px solid #ffffff35;border-radius:12px;white-space:nowrap}
+#formats button[aria-pressed=true]{background:#78ffcf;color:#142e55;border-color:white}
+#formats button:disabled{opacity:.44}
+#formats #how{flex:0 0 38px;background:#faffff;color:#143366}
+#formats #partner{width:100%;padding:6px;font-size:13px;color:#ffec7d;margin-top:6px}
+.court #desc{font-size:13px;line-height:1.16}
+.court #help{display:none}
+@media(min-width:901px){.court #grid{max-height:clamp(142px,calc(100dvh - 469px),43dvh)}}
+@media(max-width:600px){.tennis #rally{top:54px}.tennis #mission{font-size:11px}}
+.mirror .tennis #mission{bottom:auto;top:88px;padding:5px 9px;white-space:nowrap;width:max-content}
+@media(max-height:500px){.mirror .tennis #mission{top:38px}.mirror .tennis #rally{font-size:10px}}
 
