@@ -1,7 +1,7 @@
 // Phones always play sideways. This page then only holds a frame with the real game inside, turned a quarter
 // when the phone itself is upright, so it also works where a website may not lock the rotation (iPhone).
 (()=>{
- const run=()=>{const s=document.createElement('script');s.src='app.js?v=ramein10';document.body.append(s)}
+ const run=()=>{const s=document.createElement('script');s.src='app.js?v=ramein11';document.body.append(s)}
  const small=Math.min(screen.width,screen.height)<=600,finger=matchMedia('(pointer:coarse)').matches
  if(window.top!==window||!small||!finger)return run()
  const root=document.documentElement,f=document.createElement('iframe'),probe=document.createElement('div')

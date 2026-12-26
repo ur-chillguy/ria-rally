@@ -188,24 +188,22 @@ const kit={
  kick(at,v,out){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,at);o.frequency.exponentialRampToValueAtTime(44,at+.13);g.gain.setValueAtTime(.85*v,at);g.gain.exponentialRampToValueAtTime(.0006,at+.24);o.connect(g).connect(out);o.start(at);o.stop(at+.26)},
  snare(at,v,out){noise(at,.16,.42*v,1900,.7,'bandpass',out);voice('triangle',190,at,.1,.24*v,out)},hat(at,v,out){noise(at,.04,.16*v,8200,.7,'highpass',out)},open(at,v,out){noise(at,.12,.17*v,7600,.7,'highpass',out)},
 }
-export const songStop=()=>{if(!band)return;const b=band;band=null;try{b.out.gain.setTargetAtTime(0,ctx.currentTime,.05);b.src?.stop(ctx.currentTime+.3)}catch{}}
+export const songStop=()=>{if(!band)return;const b=band;band=null;try{b.out.gain.setTargetAtTime(0,ctx.currentTime,.05);}catch{}}
 // t is the match clock. Called every frame; books whatever sounds in the next quarter second.
-export function songPlay(id,arr,t,{sound='saw',duck=false,buffer=null,lead0=0}={}){
+export function songPlay(id,arr,t,{sound='saw',duck=false}={}){
  if(!ctx||!on||ctx.state!=='running'){return}
  const late=Math.min(.25,(ctx.outputLatency||0)+(ctx.baseLatency||0)),want=ctx.currentTime-t-late
  if(!band||band.id!==id||Math.abs(want-band.off)>.09){
-  songStop();const out=ctx.createGain(),tune=ctx.createGain();out.gain.value=buffer?.75:.62;tune.connect(out);out.connect(master);band={id,off:want,out,tune,i:{},buffer};const from=t+.02
-  if(!buffer)for(const k of ['lead','bass','pads','drums']){let i=0;while(i<arr[k].length&&arr[k][i].t<from)i++;band.i[k]=i}
-  else{const s=ctx.createBufferSource(),pos=t-lead0;s.buffer=buffer;s.connect(tune);const at=ctx.currentTime+.03;if(pos+late+.03<0)s.start(want+lead0);else s.start(at,Math.max(0,at-want-lead0));band.src=s}
+  songStop();const out=ctx.createGain(),tune=ctx.createGain();out.gain.value=.62;tune.connect(out);out.connect(master);band={id,off:want,out,tune,i:{}};const from=t+.02
+  for(const k of ['lead','bass','pads','drums']){let i=0;while(i<arr[k].length&&arr[k][i].t<from)i++;band.i[k]=i}
  }
  // Follow slow drift between the two clocks.
- if(!buffer)band.off+=(want-band.off)*.02
- band.tune.gain.setTargetAtTime(duck?buffer?.55:.22:1,ctx.currentTime,.03)
- if(buffer)return
+ band.off+=(want-band.off)*.02
+ band.tune.gain.setTargetAtTime(duck?.22:1,ctx.currentTime,.03)
  const end=t+late+.28,go=(k,f)=>{while(band.i[k]<arr[k].length&&arr[k][band.i[k]].t<end){const e=arr[k][band.i[k]++],at=band.off+e.t;if(at>ctx.currentTime-.03)f(e,Math.max(ctx.currentTime,at))}}
  go('lead',(e,at)=>leads[sound](e,at,band.tune))
  go('bass',(e,at)=>voice('triangle',hz(e.m-12),at,e.d,.36,band.out,900))
  go('pads',(e,at)=>{for(const m of e.n)voice('sawtooth',hz(m+12),at,e.d*1.02,.028,band.out,1100)})
  go('drums',(e,at)=>kit[e.k](at,e.v||1,band.out))
 }
-export const decode=async a=>{wake();return ctx.decodeAudioData(a)}
+

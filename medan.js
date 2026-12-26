@@ -5,12 +5,16 @@ import {play} from './sfx.js'
 import {burst,kick,mood,confetti} from './juice.js'
 import {N,W,DX,X,SINK,VMAX,G,rides,cargo,baseOf,dec,alive,muzzle} from './meriam.js'
 import {keep,listen,stand} from './pesta.js'
+import {letus,blastFx,strike,bounceFx,warpFx,healFx,deadFx,muzzleFx,calm} from './letus.js'
 const V=(x,y,z)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
 const FRONT=1.5,BACK=-1.5
 const looks={kawah:['#8bd17a','#6b4656','#4a2f3e','#ffb35e'],dermaga:['#8bdc62','#c98f63','#8a5a3a','#fbe3a6'],hutan:['#5fd0a0','#4d6a78','#33495a','#9fffe0'],kota:['#ffb45a','#9a6fae','#5d4488','#ffe08f']}
 let ground,shown='',mat,high=null
 // How steep the land is under a vehicle, from track to track.
 const slope=x=>{const at=x=>{const i=Math.floor((x+W/2)/DX);return high&&i>=0&&i<N&&high[i]>-50?high[i]:null},a=at(x-.6),b=at(x+.6);return a==null||b==null?0:clamp(Math.atan2(b-a,1.2),-.5,.5)}
+// Where the barrel ends, for smoke and sparks.
+const tip=p=>{const a=p.ang*Math.PI/180;return [p.x+p.dir*(.13+Math.cos(a)*1.2),p.y+1.03+Math.sin(a)*1.2]}
+const tall=x=>{const i=Math.floor((x+W/2)/DX);return high&&i>=0&&i<N?high[i]:-99}
 // Rebuilt only when the land changes.
 function shape(s,venue){
  const key=s.land+venue+s.map;if(key===shown)return;shown=key
@@ -62,21 +66,25 @@ export function war(K,scene,s,t,dt,viewer,venue){
    if(p.ch){const w=2.6*k;K.put('box','#26305e',p.x,p.y-.55,1.7,w+.14,.42*k,.06);K.put('box',p.pw>.85?'#ff4a3a':'#ffc531',p.x-w/2*(1-p.pw),p.y-.55,1.75,w*p.pw,.3*k,.06);if(p.last)K.put('box','#ffffff',p.x-w/2+w*p.last,p.y-.55,1.8,.08,.5*k,.06)}
   }
  }
- for(const o of s.o){const m=K.model(o.k,o.x,o.y,.1,o.k==='besar'?.62:o.k==='misil'?.55:.6);m.rotation.z=['misil','bor','api'].includes(o.k)?Math.atan2(o.vy,o.vx):-t*9;for(let i=1;i<7;i++)K.put('ball',o.hot?'#ff5a2b':o.k==='setrum'?'#8fe8ff':o.k==='api'?'#ffb03a':'#ffffff',o.x-o.vx*i*.016,o.y-o.vy*i*.016,0,.42-i*.055,undefined,undefined,.62-i*.09)
+ for(const o of s.o){const m=K.model(o.k,o.x,o.y,.1,o.k==='besar'?.62:o.k==='misil'?.55:.6);m.rotation.z=['misil','bor','api'].includes(o.k)?Math.atan2(o.vy,o.vx):-t*9;if(o.hot)for(let i=1;i<5;i++)K.put('ball','#ff5a2b',o.x-o.vx*i*.016,o.y-o.vy*i*.016,0,.42-i*.055,undefined,undefined,.6-i*.1)
   if(o.y>14)K.put('dia','#ffe27a',o.x,13.6,.4,.5)}
+ letus(scene,s,dt,s.p.map(tip),tall)
 }
+let match
 export function warReact(s,ui,round,hue){
+ if(match!==round){match=round;calm()}
  listen('meriam',s,round,e=>{const {x,y,k,i,v}=e,p=s.p[i],n=p?p.bot?'CPU':p.name:'',at=(txt,c,up=3)=>ui.pop(txt,x,y+up,.8,c)
   if(k==='turn'){play('bell');ui.banner(i<0?'SEMUA BIDIK!':'Giliran '+n,i<0?'#ffe27a':hue(i))}
-  if(k==='shoot'){play('cannonFar');shake(.2+e.p*.2);burst(x,y+1.4,.4,['#ffffff','#ffe27a','#c9d0ea'],12,{v:4});if(v===2)ui.banner(rides[p.mob].s[2].n.toUpperCase()+'!','#ff8a3a')}
-  if(k==='blast'){play('dirtBlast');shake(.25+v*.18);burst(x,y,.6,['#ff7a2b','#ffe27a','#ffffff','#8a5a3a'],Math.round(14+v*8),{v:4+v*1.6,up:4+v,size:.16+v*.05})}
+  if(k==='shoot'){play('cannonFar');shake(.2+e.p*.2);muzzleFx(p.mob,...tip(p),p.ang*Math.PI/180,p.dir,e.p);if(v===2)ui.banner(rides[p.mob].s[2].n.toUpperCase()+'!','#ff8a3a')}
+  if(k==='spit'){play('cannonFar',.6);muzzleFx(p.mob,...tip(p),p.ang*Math.PI/180,p.dir,.3)}
+  if(k==='blast'){play('dirtBlast');shake(.25+v*.18);blastFx(e.q,x,y,v);burst(x,y,.6,['#8a5a3a','#6b4430'],Math.round(5+v*4),{v:3+v*1.4,up:5+v,size:.14+v*.05})}
   if(k==='hurt'){at('-'+v,e.d?'#ffe27a':'#ff8a7a');play('hurt');if(e.d)ui.pop('KENA TELAK!',x,y+4.1,.8,'#ffe27a')}
   if(k==='sink'){play('bigSplash');burst(x,-3.4,.6,['#ffffff','#bff4ff'],34,{v:4,up:10,size:.28});ui.banner(n+' KECEBUR!','#8fe8ff');play('cheer',.6);mood.cheer=1}
-  if(k==='dead'){play('ko');shake(.7);burst(x,y+.8,.6,['#443a6a','#ff8a2b','#fff'],30,{v:7,up:7,size:.26});ui.banner(n+' TUMBANG!','#ff8a3a');play('cheer',.6);mood.cheer=1}
+  if(k==='dead'){play('ko');shake(.7);deadFx(x,y);burst(x,y+.8,.6,['#443a6a','#ff8a2b','#fff'],30,{v:7,up:7,size:.26});ui.banner(n+' TUMBANG!','#ff8a3a');play('cheer',.6);mood.cheer=1}
   if(k==='wind'){play('gust');ui.banner('ANGIN '+(v?Math.abs(v)+(v>0?' →':' ←'):'MATI'),'#dff3ff')}if(k==='cloud'){play({puyuh:'whirl',api:'ignite',petir:'thunder'}[v]);ui.banner({puyuh:'PUTING BELIUNG!',api:'AWAN API, PELURU MAKIN SAKTI!',petir:'AWAN PETIR!'}[v],skyTint[v])}
-  if(k==='hot'){play('siren');ui.banner('MODE PANAS, SAKITNYA 1,6×','#ff5a3a')}if(k==='heal'){play('heal');at('+'+v,'#7dffb0')}if(k==='warp'){play('warp');burst(x,y+1,.5,['#ff8ad8','#fff'],20,{v:5})}
-  if(k==='boing')play('boing');if(k==='cross')play('whirl');if(k==='plop'){play('splash');burst(x,-3.6,.5,['#fff','#bff4ff'],14,{v:2,up:7})}
-  if(k==='bolt'){play('thunder');shake(.3);for(let q=0;q<9;q++)burst(x+(Math.random()-.5)*.4,y+q*1.2,.4,['#8fe8ff','#ffffff'],2,{v:1.5,up:1,g:4,l:.35})}
+  if(k==='hot'){play('siren');ui.banner('MODE PANAS, SAKITNYA 1,6×','#ff5a3a')}if(k==='heal'){play('heal');at('+'+v,'#7dffb0');healFx(x,y)}if(k==='warp'){play('warp');warpFx(x,y);warpFx(p.x,p.y)}
+  if(k==='boing'){play('boing');bounceFx(x,y)}if(k==='cross')play('whirl');if(k==='plop'){play('splash');burst(x,-3.6,.5,['#fff','#bff4ff'],14,{v:2,up:7})}
+  if(k==='bolt'){play('thunder');shake(.55);strike(x,y)}
   if(k==='mode'||k==='swap')play('pick');if(k==='ok')play('join');if(k==='late')at('Kehabisan waktu','#ffffff');if(k==='win'&&i>=0){play('win');mood.cheer=1;confetti(p.x,0,100,p.y+8,12)}
  })
 }

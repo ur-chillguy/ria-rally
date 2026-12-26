@@ -6,11 +6,9 @@ import {jurus} from './futsal.js'
 import {roles,SHOT} from './ring.js'
 import {waveInfo,WAVES} from './buru.js'
 import {rides,cargo,lands,landNames} from './meriam.js'
-import {songs,levelNames,infoOf,arrange,own as mySong,LEAD} from './irama.js'
+import {songs,levelNames,infoOf,arrange} from './irama.js'
 import {board2d,songTime} from './disko.js'
 import {strategy} from './medan.js'
-import {fromFile} from './rekam.js'
-import {readOjn,onset} from './ojn.js'
 import {names,strokes} from './tennis.js'
 import {heroes,validDeck,randomDeck,SWAP} from './battle.js'
 import {fishes,green,red,metres,edge} from './fishing.js'
@@ -26,10 +24,11 @@ import {courses as fields,info as fieldInfo,hole as holeOf,count as holeCount} f
 import {pack,unpack} from './barang.js'
 import {icons} from './models.js'
 import {connect,lan} from './net.js'
+import {webcam} from './kamera.js'
 import {sensor,options,setOption} from './motion.js'
 import {guides,drills,acts} from './guides.js'
 import {tuneOf} from './musik.js'
-import {play as sound,music,prepare,hurry,ambience,toggle,audible,engines,songPlay,songStop,decode} from './sfx.js'
+import {play as sound,music,prepare,hurry,ambience,toggle,audible,engines,songPlay,songStop} from './sfx.js'
 const $=s=>document.getElementById(s),body=document.body,ls={get:k=>{try{return localStorage.getItem('rally.'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('rally.'+k,v)}catch{}}}
 // On a phone the game runs in a frame that always lies sideways, see docs/layar.js.
 const layar=(()=>{try{return parent!==window&&parent.layar||null}catch{return null}})()
@@ -198,13 +197,13 @@ function renderLobby(){
  $('lobbyIcon').src=art[g]||'';$('lobbyName').textContent=games[g][0];$('lobbyDesc').textContent=games[g][1]
  const seats=$('seats');seats.replaceChildren();seats.classList.toggle('many',list.length>5&&!narrow())
  list.forEach((p,i)=>{
-  const s=h('div','seat'),r=remote.get(p.id),state=p.bot?'CPU':r?(r.ready?'Siap!':'HP tersambung'):p.id==='two'?g<2?'Panah + Enter Shift /':g===16?'J K L ;':trio(g)?'Panah + Enter / .':'Panah + Enter':touch?'HP ini':'Keyboard'
+  const s=h('div','seat'),r=remote.get(p.id),state=p.bot?'CPU':r?(r.ready?'Siap!':'HP tersambung'):p.id==='two'?g<2?'Panah + Enter Shift /':g===16?'J K L ;':trio(g)?'Panah + Enter / .':'Panah + Enter':touch?'HP ini':p.id==='host'&&camLive()?'Kamera':'Keyboard'
   s.style.setProperty('--c',hue(g,i))
   s.append(h('div','slot'),h('div','plate','<b>'+clean(p.name)+'</b><small class="'+(r?.ready?'ok':'')+'">'+(team?(i%2?'Merah':'Biru')+', ':'')+state+(wins[p.id]?', '+wins[p.id]+'× juara':'')+'</small><div></div>'))
   const row=s.querySelector('.plate div'),btn=(t,label,f)=>{const b=h('button','',t);b.setAttribute('aria-label',label+' '+clean(p.name));b.title=label;b.onclick=()=>{sound('tap');f();renderLobby()};row.append(b)}
   if(p.id==='host')btn('Kostum','Ganti kostum',()=>styleDialog())
   if(team&&list.length>1)btn('Tukar','Tukar tim',()=>{const ids=list.map(p=>p.id),j=(i+1)%ids.length;[ids[i],ids[j]]=[ids[j],ids[i]];seating=ids})
-  if(!p.bot)btn('Lepas','Keluarkan',()=>{if(p.id==='host'){enabled=false;extra=false;chosen=true}else if(p.id==='two')extra=false;else{net.send({k:'deny',id:p.id,why:'kick'});remote.delete(p.id);net.drop(p.id)}})
+  if(!p.bot)btn('Lepas','Keluarkan',()=>{if(p.id==='host'){enabled=false;extra=false;chosen=true;camDock()}else if(p.id==='two')extra=false;else{net.send({k:'deny',id:p.id,why:'kick'});remote.delete(p.id);net.drop(p.id)}})
   else if(list.length>Math.max(2,humans().length))btn('Hapus','Hapus CPU',()=>{const a=step2(g);size[g]=a?a.filter(v=>v<list.length).at(-1)||2:list.length-1})
   seats.append(s)
  })
@@ -236,13 +235,15 @@ function renderRules(){
   rule('Giliran',war.all??line().length>4?'Barengan':'Gantian',()=>{war.all=!(war.all??line().length>4)})
   if(line().length>3&&line().length%2===0)rule('Tim',war.duo?'2 tim':'Bebas',()=>{war.duo=!war.duo})
  }
+ if(g===11&&enabled&&!touch){
+  rule('Kontrol '+clean(me.name).slice(0,9),cam.on?'Kamera':'Keyboard',()=>{if(cam.on)cam.stop();else{guideTab=1;cam.start()}})
+  box.append(h('p','hint',cam.on?'Gambar kamera hanya diolah di laptop ini, tidak direkam atau dikirim.':'Bisa main tanpa HP: ganti ke Kamera, gerakmu dibaca lewat webcam.'))
+ }
  if(g===16){
-  const list=[...songs.keys(),...(mySong.song?[-1]:[])],now=infoOf(beat.song);rule('Lagu',now.n,d=>{beat.song=list[(list.indexOf(beat.song)+d+list.length)%list.length];if(beat.song>=0)ls.set('song',beat.song)})
+  const now=infoOf(beat.song);rule('Lagu',now.n,d=>{beat.song=(beat.song+d+songs.length)%songs.length;ls.set('song',beat.song)})
   rule('Level',levelNames[beat.level],d=>{beat.level=(beat.level+d+3)%3});rule('Kecepatan',String(beat.speed).replace('.',',')+'×',d=>{const a=[.75,1,1.25,1.5,2];beat.speed=a[(a.indexOf(beat.speed)+d+a.length)%a.length]})
   if(!touch&&enabled&&!extra)rule('Tombol',lanes()===7?'7 (S D F Spasi J K L)':'4 (D F J K)',()=>ls.set('lanes',lanes()===7?4:7))
-  const b=h('button','small','Pakai lagu dari komputermu');if(touch)b.textContent='Pakai lagu dari HP ini';b.onclick=()=>{const f=h('input');f.type='file';f.accept='audio/*,.ojn';f.multiple=true;f.onchange=()=>f.files.length&&loadSong([...f.files]);f.click()}
-  if(beat.song<0&&mySong.song?.charts)rule('Geser musik',(mySong.song.shift>0?'+':'')+mySong.song.shift+' ms',d=>{mySong.song.shift=Math.max(-3000,Math.min(3000,mySong.song.shift+d*20))})
-  box.append(h('p','hint',now.by+', '+now.bpm+' BPM'),b,h('p','hint',half?'Chart '+half.n+' menunggu file lagunya.':'Punya chart O2Jam (.ojn)? Pilih bareng file lagunya.'))
+  box.append(h('p','hint',now.by+', '+now.bpm+' BPM'))
  }
  if(isCourt(g))rule('Bola',chill[g]?'Santai':'Normal',()=>chill[g]=!chill[g])
  if(step2(g)){const n=line().length;rule('Tim',n/2+' lawan '+n/2,d=>{const a=step2(g),m=a.filter(v=>v>=humans().length||v===a.at(-1));size[g]=m[(m.indexOf(n)+d+m.length)%m.length]})}
@@ -266,29 +267,13 @@ const golfTouch=[['Bidik','Stik kiri dan kanan. Atas dan bawah ganti stik golf']
 const raceTouch=[['Setir','Geser stik kiri dan kanan, atau aktifkan gerak HP'],['Drift','Tahan Drift sambil belok'],['Turbo','Ketuk pas meteran merah, 3 kali per drift'],['Loncat','Ketuk Drift, paling enak di ujung tanjakan'],['Barang','Ketuk untuk pakai, usap ke bawah untuk ke belakang'],['Start','Tahan Turbo saat hitungan']]
 function renderGuide(){
  const tab=guideTab??(remote.size?0:1),box=$('guide');box.replaceChildren()
- const bar=h('div','chips');['Pakai HP',touch?'Layar sentuh':'Keyboard'].forEach((t,i)=>{const b=h('button','',t);b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{guideTab=i;renderGuide()};bar.append(b)})
- const data=tab===0?guides[game].motion:acts[game]?touch?guides[game].touch:keysOf(game):game===0?touch?arenaTouch:arenaKeys():touch&&game===1?raceTouch:touch&&game===14?golfTouch:touch&&game===5?guides[5].motion:touch?[['Bergerak','Stik kiri'],[games[game][2],'Tombol kuning']]:guides[game].keys
+ const bar=h('div','chips');['Pakai HP',touch?'Layar sentuh':camLive()?'Kamera':'Keyboard'].forEach((t,i)=>{const b=h('button','',t);b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{guideTab=i;renderGuide()};bar.append(b)})
+ const data=camLive()&&tab===1?camGuide:tab===0?guides[game].motion:acts[game]?touch?guides[game].touch:keysOf(game):game===0?touch?arenaTouch:arenaKeys():touch&&game===1?raceTouch:touch&&game===14?golfTouch:touch&&game===5?guides[5].motion:touch?[['Bergerak','Stik kiri'],[games[game][2],'Tombol kuning']]:guides[game].keys
  box.append(bar,h('ul','',data.map(([a,b])=>'<li><b>'+a+'</b><span>'+b+'</span></li>').join('')))
 }
 // Key names for the shared set, for one person or for two at one keyboard.
 const keysOf=g=>acts[g].map(([t,k,pre=''])=>[t,(pre?pre+' ':'')+(g===16?extra?'A S D F / J K L ;':lanes()===7?'S D F Spasi J K L':'D F J K':k==='move'?extra?'W A S D / panah':'W A S D':k==='lr'?extra?'A D / ← →':'A D':k==='ud'?extra?'W S / ↑ ↓':'W S':k==='aim'?extra?'Mouse / panah':'Mouse, atau W A S D':k==='shoot'?extra?'Klik / Enter':'Klik, atau Spasi':keyName(tees.host[k][0])+(extra?' / '+keyName(tees.two[k][0]):''))])
 const lanes=()=>{const v=+ls.get('lanes');return v===4||v===7?v:touch?4:7}
-// An audio file alone gets a chart made by ear. With an .ojn the chart's own notes are used.
-let half=null
-async function loadSong(files){
- const chart=files.find(f=>/\.ojn$/i.test(f.name)),file=files.find(f=>f!==chart);toast('Lagi dengerin lagunya…',8000)
- try{
-  if(files.some(f=>f.size>4e7))throw Error('big')
-  if(chart)half=readOjn(await chart.arrayBuffer(),chart.name)
-  if(!file){toast(half.n+' kebaca. Sekarang pilih file lagunya (MP3, OGG, atau WAV).',7000);renderLobby();return}
-  if(/\.ojm$/i.test(file.name))throw Error('ojm')
-  let song
-  if(half){const buffer=await decode(await file.arrayBuffer());song=Object.assign(half,{buffer,shift:0});song.lead0=LEAD+(half.start??0)-onset(buffer);half=null}
-  else{const r=await fromFile(file,decode);song=r.song;song.buffer=r.buffer;if(song.lead.length<12)throw Error('quiet')}
-  mySong.song=song;beat.song=-1;toast(song.charts?song.n+' siap, '+song.charts[beat.level].length+' not dari chart aslinya. Kalau belum pas, pakai Geser musik.':song.n+' siap, '+song.lead.length+' nada. Lagunya tetap di perangkat ini.',6000)
- }catch(e){toast({quiet:'Ketukan lagu itu tidak kebaca. Coba lagu lain.',big:'Filenya kebesaran, maksimal 40 MB.',ojn:'Chart itu tidak kebaca. Pastikan file .ojn aslinya.',empty:'Chart itu tidak ada notnya.',ojm:'File .ojm belum bisa dibaca. Pakai versi MP3, OGG, atau WAV.'}[e.message]||'File itu tidak bisa diputar. Coba MP3 atau WAV.',6000)}
- renderLobby()
-}
 let slots=[]
 function layout(){slots=[...document.querySelectorAll('#seats .slot')].map(e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}});for(const g in pins)pins[g].w=0}
 addEventListener('resize',()=>{layout();requestAnimationFrame(layout)})
@@ -428,6 +413,27 @@ $('padSet').onclick=()=>{
 let wake
 const awake=async()=>{try{wake=await navigator.wakeLock?.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(guest||playing))awake()})
+/* ---------- Webcam control for Lari Rintang, for the player at the big screen ---------- */
+const camText={ask:'Izinkan kamera di browser',load:'Memuat pembaca gerak, pertama kali agak lama…',find:'Mundur sekitar 2 meter sampai kepala dan pinggang kelihatan, lalu diam sebentar',ready:'Siap! Angkat dua tangan buat mulai'}
+const camFail={insecure:'Kamera butuh alamat HTTPS atau localhost.',missing:'Kameranya tidak ketemu. Colok webcam, lalu coba lagi.',denied:'Izin kamera ditolak. Klik ikon di sebelah alamat situs, izinkan Kamera, lalu coba lagi.',busy:'Kameranya sedang dipakai aplikasi lain. Tutup dulu, lalu coba lagi.',unplugged:'Kameranya terputus. Main lanjut pakai keyboard.',failed:'Pembaca geraknya gagal dimuat. Coba nyalakan lagi, atau pakai keyboard.'}
+const camSay={jump:'Loncat!',duck:'Menunduk!'}
+const cam=webcam(e=>{
+ if(e==='hands'){if(camLive()&&(screen==='lobby'||screen==='podium')&&!modal.open){sound('pick');play()}return}
+ camNote(camSay[e],700);if(e==='jump'&&screen==='match')applyEvent(mine,['jump'])
+},s=>{if(camFail[s])toast(camFail[s],7000);if(screen==='lobby')renderLobby();camDock()})
+const camBox=h('div','cam'),camLine=h('p');cam.view.setAttribute('role','img');cam.view.setAttribute('aria-label','Cermin kamera');camBox.append(cam.view,camLine)
+const camLive=()=>cam.on&&game===11&&enabled&&!guest
+let camUntil=0
+function camNote(t,ms){camLine.textContent=t;camUntil=performance.now()+ms}
+// The mirror sits with the room options, then moves to a corner during the match.
+function camDock(){
+ if(cam.on&&(game!==11||guest||!enabled||!['lobby','match','podium'].includes(screen))){cam.stop();return}
+ const live=camLive(),spot=!live?null:screen==='lobby'?$('rules'):$(screen);body.classList.toggle('camera',live)
+ if(!spot)camBox.remove();else if(camBox.parentNode!==spot)spot.append(camBox)
+ if(live&&performance.now()>camUntil){const t=screen==='match'?'':camText[cam.state]||'';if(camLine.textContent!==t)camLine.textContent=t}
+}
+setInterval(camDock,200)
+const camGuide=[['Mulai','Angkat dua tangan di atas kepala'],['Lari','Otomatis. Lari di tempat biar lebih kencang'],['Loncat','Loncat beneran'],['Menunduk','Jongkok atau bungkukkan badan'],['Geser','Melangkah ke kiri atau kanan. Balik ke tengah untuk jalur tengah']]
 function syncMotion(){motion.mode(motionMode(game));padLook()}
 function touchHost(){input.x=input.z=0;input.a=input.duck=input.guard=false}
 function padLook(){
@@ -611,6 +617,8 @@ const beatKey=(c,on)=>{for(const [who,u,ok] of [['host',mine,enabled],['two',sec
 addEventListener('keyup',e=>{if(keys.delete(e.code)&&game===16&&playing&&!guest)beatKey(e.code,0)})
 addEventListener('blur',()=>{keys.clear();input.a=input.duck=input.guard=false;input.x=input.z=0})
 const second={}
+// The lane the camera last steered to. Keys still work in between.
+let camLane=0
 function inputs(){
  const k=c=>+keys.has(c),all={},flip=view()%2===1&&isCourt(game)
  if(game===0){
@@ -641,7 +649,11 @@ function inputs(){
   return all
  }
  if(game===16){for(const [who,once,on] of [['host',mine,enabled],['two',second,extra]])if(on)all[who]=merge({k:extra?4:lanes()},once,false);for(const [rid,r] of remote)all[rid]=Date.now()-r.at>900?{}:merge(r.held,r.once,false);return all}
- if(enabled){const p=packet();if(game===11)p.duck||=!!k('KeyS');p.stroke=k('KeyQ')?'lob':k('KeyE')?'smash':null;if(p.stroke&&(isCourt(game)||game===13)&&p.stroke)p.a=p.a||isCourt(game);all.host=merge(p,mine,flip)}
+ if(enabled){const p=packet();if(game===11)p.duck||=!!k('KeyS');p.stroke=k('KeyQ')?'lob':k('KeyE')?'smash':null;if(p.stroke&&(isCourt(game)||game===13)&&p.stroke)p.a=p.a||isCourt(game);all.host=merge(p,mine,flip)
+  if(camLive()&&cam.ready){
+   const u=all.host,at=state?.p.find(q=>q.id==='host');u.run=cam.run;u.duck||=cam.duck
+   if(at&&cam.lane!==camLane){if(cam.lane===at.lane)camLane=cam.lane;else if(!u.goLeft&&!u.goRight)u[cam.lane>at.lane?'goRight':'goLeft']=true}
+  }}
  if(extra){const p={x:k('ArrowRight')-k('ArrowLeft'),z:k('ArrowDown')-k('ArrowUp'),a:!!k('Enter'),duck:game===11&&!!k('ArrowDown'),stroke:k('KeyK')?'lob':k('KeyL')?'smash':null};if(p.stroke&&isCourt(game))p.a=true;all.two=merge(p,second,flip)}
  for(const [rid,r] of remote)all[rid]=Date.now()-r.at>900?{}:merge(r.held,r.once,flip||r.held.pov)
  return all
@@ -649,11 +661,11 @@ function inputs(){
 /* ---------- Match ---------- */
 // The court camera sits behind the first human, on whichever side they play.
 function view(){if(!state)return 0;if(guest)return Math.max(0,seat);const h=state.p.filter(p=>!p.bot);return (h.find(p=>p.i%2===0)||h[0]||state.p[0]).i}
-let drill={}
+let drill={},camHold=0
 function play(practice=false){
  const list=line();if(!humans().length)return
  if(modal.open)modal.close()
- practicing=practice===true;for(const c of cpu)c.deck=randomDeck();state=start(game,list.map(p=>({...p})),{practice:practicing,chill:!!chill[game],map:game===14?fieldOf():place3d(game),opt:optOf(game)});state.place=place3d(game);mouse=null;state.t=practicing?-1.2:-3;round++;ended=paused=false;playing=true;keys.clear();spend(mine);spend(second);drill={};touchHost()
+ practicing=practice===true;for(const c of cpu)c.deck=randomDeck();state=start(game,list.map(p=>({...p})),{practice:practicing,chill:!!chill[game],map:game===14?fieldOf():place3d(game),opt:optOf(game)});state.place=place3d(game);mouse=null;state.t=practicing?-1.2:-3;round++;ended=paused=false;playing=true;keys.clear();spend(mine);spend(second);drill={};touchHost();camLane=camHold=0;if(camLive())cam.recentre()
  for(const r of remote.values()){r.ready=false;spend(r.once)}
  stamp=performance.now();syncMotion();show('match');awake();hudKey='';lastBeat=0
  $('pause').textContent=practicing?'Selesai latihan':'Jeda'
@@ -689,6 +701,7 @@ function podium(){
 }
 const podiumNote=()=>{$('againNote').textContent=remote.size?Array.from(remote.values()).filter(r=>r.ready).length+' dari '+remote.size+' HP siap main lagi':''}
 $('again').onclick=()=>{sound('pick');play()};$('other').onclick=()=>{sound('tap');playing=ended=false;state=null;openMap()}
+const seekText=()=>state?.t<0&&camLive()&&!cam.ready&&camHold<15?camText[cam.state]||'':''
 let hudKey=''
 const put=(el,key,html)=>{if(el.key!==key){el.key=key;el.innerHTML=html}}
 const precise=p=>{const n=p.cnt.reduce((a,v)=>a+v,0);return n?Math.round((p.cnt[0]+p.cnt[1]*.7+p.cnt[2]*.3)/n*100):0}
@@ -704,10 +717,10 @@ function hud(s){
  else{const top=Math.max(...s.p.map(p=>Math.floor(p.score)));chips=s.p.map(p=>'<div class="score '+(top>0&&Math.floor(p.score)===top?'lead':'')+(g===2&&p.out||g===3&&p.hp<=0?' out':'')+'" style="--c:'+hue(g,p.i)+'">'+clean(p.name).slice(0,s.p.length>4?6:10)+'<b>'+(g===11?Math.round(Math.min(s.goal,p.d)/s.goal*100)+'%':Math.floor(p.score))+'</b>'+'</div>');chips.splice(Math.ceil(chips.length/2),0,clock)}
  put($('scores'),chips.join(''),chips.join(''))
  const who=i=>clean(s.p[i].name)
- const text=s.t<0?games[g][1]:isCourt(g)?(s.phase==='serve'?'Servis: '+who(s.server)+(s.wait>3?', otomatis dalam '+Math.ceil(5-s.wait):''):s.smashFor>=0&&!s.p[s.smashFor].bot?who(s.smashFor)+', smash!':''):fresh(g)?missionOf(s):s.t<4?games[g][1]:g===15?'Kawanan ikan di '+Math.round(edge-s.spot.z)+' m, ikan besar ada di situ':''
+ const text=s.t<0?seekText()||games[g][1]:isCourt(g)?(s.phase==='serve'?'Servis: '+who(s.server)+(s.wait>3?', otomatis dalam '+Math.ceil(5-s.wait):''):s.smashFor>=0&&!s.p[s.smashFor].bot?who(s.smashFor)+', smash!':''):fresh(g)?missionOf(s):s.t<4?games[g][1]:g===15?'Kawanan ikan di '+Math.round(edge-s.spot.z)+' m, ikan besar ada di situ':''
  put($('mission'),text,text)
- const n=ended?'Selesai!':s.t<0?String(Math.ceil(-s.t)):s.t<.7?'Mulai!':'';put($('count'),n,n?'<span>'+n+'</span>':'')
- const help=enabled&&!touch?(acts[g]?keysOf(g):guides[g].keys).filter(k=>k[0]!=='Baca lawan').map(k=>'<b>'+k[0]+'</b> '+k[1]).join(''):'';put($('keys'),help,help)
+ const n=seekText()?'':ended?'Selesai!':s.t<0?String(Math.ceil(-s.t)):s.t<.7?'Mulai!':'';put($('count'),n,n?'<span>'+n+'</span>':'')
+ const help=enabled&&!touch?(camLive()?camGuide.slice(1):acts[g]?keysOf(g):guides[g].keys).filter(k=>k[0]!=='Baca lawan').map(k=>'<b>'+k[0]+'</b> '+k[1]).join(''):'';put($('keys'),help,help)
  $('keys').hidden=s.t>12&&!s.practice
  rodCards(s);if(!guest&&g===15&&touch&&enabled)reelIn(s.t<0?null:s.p.find(p=>p.id==='host'),true)
  if(fresh(g))panel(s)
@@ -990,8 +1003,8 @@ function beatFrame(s,now){
  if(mineOn){const p=s.p[guest?seat:s.p.findIndex(p=>p.id==='host')];if(p)board2d($('lanes'),s,p,t,{color:colors[p.i],name:clean(p.name),touch:true})}
 }
 function beatSound(s,id=round){
- const k=s.song,file=k<0?mySong.song:null,own=s.p.filter(p=>!p.bot),lost=own.length===1&&own[0].g===3&&s.t-own[0].ga<.5
- songPlay(id+'/'+k+(s.t<0?'':s.practice&&s.t<1?'r':''),file||arrange(k),s.t,{sound:songs[k]?.v,duck:lost,buffer:file?.buffer,lead0:file?.charts?file.lead0+file.shift/1000:LEAD})
+ const k=s.song,own=s.p.filter(p=>!p.bot),lost=own.length===1&&own[0].g===3&&s.t-own[0].ga<.5
+ songPlay(id+'/'+k+(s.t<0?'':s.practice&&s.t<1?'r':''),arrange(k),s.t,{sound:songs[k]?.v,duck:lost})
 }
 function beatFeel(s,i){
  const f=feel;if(f.ev==null||s.evn<f.ev){f.ev=s.evn;return}
@@ -1076,7 +1089,9 @@ function loop(now){
  if(guest){if(mirror&&playing&&state){draw({mode:'match',venue:place3d(game),g:game,state,viewer:Math.max(0,seat),round:0,own:true},now);if(now-lastHud>60){lastHud=now;hud(state)}if(game===14)golfBars(state)}if(state?.g===16)beatFrame(state,now);return}
  if(playing&&!ended&&!paused){
   let dt=Math.max(0,Math.min(.2,(now-stamp)/1000))
-  if(state.t<0){if(game===1){revUp(state,dt,inputs());spend(mine);spend(second);for(const r of remote.values())spend(r.once)}state.t+=dt}
+  // With the camera, the countdown waits until the player has found a spot. After 15 seconds it starts anyway.
+  if(state.t<0&&camLive()&&!cam.ready&&(camHold+=dt)<15){}
+  else if(state.t<0){if(game===1){revUp(state,dt,inputs());spend(mine);spend(second);for(const r of remote.values())spend(r.once)}state.t+=dt}
   else if(dt>0){const u=inputs();while(dt>0){const d=Math.min(dt,1/60);step(state,d,u);for(const k in u){const v=u[k];v.swing=null;v.jump=v.goLeft=v.goRight=v.tap=v.s1=v.s2=v.swap=v.dash=false;v.aim=0;v.hits=null}dt-=d;if(state.left<=0)break}spend(mine);spend(second);for(const r of remote.values())spend(r.once);if(state.left<=0)finish()}
  }
  const reelDt=Math.max(0,Math.min(.2,(now-stamp)/1000)),clipRace=screen==='intro'&&reel?.on&&game===1?reel.now:null,race=clipRace?clipRace.s:playing&&!ended&&!paused&&game===1&&screen==='match'&&state?.g===1?state:null;stamp=now

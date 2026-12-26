@@ -1,6 +1,6 @@
 // Meriam Ngamuk: artillery on crumbling islands. Whoever has the least delay shoots next; no ground means the sea.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rng=n=>(Math.random()*2-1)*n
-export const N=200,W=40,DX=W/N,G=12,VMAX=23.5,CAP=420,TURN=16,PICK=9,SINK=-4.5,HP=100
+export const N=200,W=40,DX=W/N,G=12,VMAX=23.5,CAP=420,TURN=16,PICK=9,SINK=-4.5,HP=100,ROCK=1.1
 export const X=i=>-W/2+(i+.5)*DX,col=x=>clamp(Math.floor((x+W/2)/DX),0,N-1)
 const bump=(x,c,w)=>Math.max(0,1-((x-c)/w)**2),flat=(x,c,w)=>Math.min(1,Math.max(0,(w-Math.abs(x-c))*1.1))
 // Each map: underside and height of the land over x.
@@ -18,11 +18,11 @@ export const dec=s=>Array.from(s,c=>(c.charCodeAt(0)-35)/10)
 // n shells, gap in degrees between them, dmg, blast radius, dig factor, delay.
 export const rides=[
  {n:'Titan',c:'#5c78dc',tip:'Kuat dan simpel',s:[{n:'Peluru',m:1,dmg:27,r:1.7,k:'bola'},{n:'Dobel',m:2,seq:.22,dmg:16,r:1.35,k:'bola'},{n:'Meriam Berat',m:1,dmg:50,r:2.7,k:'besar'}]},
- {n:'Ricochet',c:'#58c25e',tip:'Pelurunya mantul',s:[{n:'Mantul',m:1,dmg:25,r:1.6,k:'granat',b:1},{n:'Pecah',m:1,dmg:13,r:1.2,k:'granat',b:1,split:3},{n:'Mantul 5',m:1,dmg:17,r:1.5,k:'granat',b:4,each:1}]},
+ {n:'Ricochet',c:'#58c25e',tip:'Pelurunya mantul',s:[{n:'Mantul',m:1,dmg:28,r:1.6,k:'granat',b:1},{n:'Pecah',m:1,dmg:14.5,r:1.2,k:'granat',b:1,split:3},{n:'Mantul 5',m:1,dmg:17,r:1.5,k:'granat',b:4,each:1}]},
  {n:'Viper',c:'#f08a3a',tip:'Tembakan menyebar',s:[{n:'3 Roket',m:3,gap:3.4,dmg:10.5,r:1.05,k:'misil'},{n:'5 Roket',m:5,gap:3.2,dmg:8,r:1,k:'misil'},{n:'Hujan Roket',m:9,gap:2.1,dmg:8.5,r:1.1,k:'misil'}]},
  {n:'Inferno',c:'#e23b3b',tip:'Peluru lurus dan ngejar',s:[{n:'Plasma',m:1,dmg:25,r:1.5,k:'api',g:.72},{n:'Pengejar',m:1,dmg:23,r:1.5,k:'api',home:1},{n:'Semburan Api',m:6,seq:.09,gap:.7,dmg:11,r:1.3,k:'api',g:.72}]},
- {n:'Volt',c:'#ffd23a',tip:'Petir nyamber dari langit',s:[{n:'Setrum',m:1,dmg:15,r:1.2,k:'setrum',bolt:1},{n:'Dua Petir',m:1,dmg:9,r:1,k:'setrum',bolt:2},{n:'Badai Petir',m:1,dmg:12,r:1.4,k:'setrum',bolt:5}]},
- {n:'Quake',c:'#8c6bea',tip:'Jago bikin lawan jatuh',s:[{n:'Bor',m:1,dmg:19,r:1.9,dig:1.45,k:'bor'},{n:'Gali Dalam',m:3,seq:.3,dmg:9,r:1.4,dig:1.6,k:'bor'},{n:'Belah Bumi',m:1,dmg:27,r:3.1,dig:1.7,k:'bor'}]},
+ {n:'Volt',c:'#ffd23a',tip:'Petir nyamber dari langit',s:[{n:'Setrum',m:1,dmg:16,r:1.3,k:'setrum',bolt:1},{n:'Dua Petir',m:1,dmg:9,r:1,k:'setrum',bolt:2},{n:'Badai Petir',m:1,dmg:12,r:1.4,k:'setrum',bolt:5}]},
+ {n:'Quake',c:'#8c6bea',tip:'Jago bikin lawan jatuh',s:[{n:'Bor',m:1,dmg:24,r:1.9,dig:2,k:'bor'},{n:'Gali Dalam',m:3,seq:.3,dmg:11,r:1.45,dig:1.9,k:'bor'},{n:'Belah Bumi',m:1,dmg:36,r:3.1,dig:2.2,k:'bor'}]},
 ]
 const cost=[100,135,200]
 export const cargo=[['Biasa',''],['Dobel','Tembak dua kali'],['Obat','Darah +35'],['Pindah','Pelurunya jadi pintu pindah tempat']],cargoCost=[0,65,70,45],SSWAIT=4
@@ -59,7 +59,7 @@ function shell(s,p,sh,ang,pw){
 function fire(s,p){
  const sh=rides[p.mob].s[p.shot],times=p.item===1?2:1
  if(p.item===3)s.im.push({t:0,o:shell(s,p,{...sh,k:'pindah',dmg:0,r:.1},p.ang,p.pw)})
- else for(let j=0;j<times;j++)for(let i=0;i<sh.m;i++)s.im.push({t:j*(.75+(sh.seq||0)*sh.m)+(sh.seq||0)*i,o:shell(s,p,sh,p.ang+(sh.gap?(i-(sh.m-1)/2)*sh.gap:0),p.pw)})
+ else for(let j=0;j<times;j++)for(let i=0;i<sh.m;i++)s.im.push({late:sh.seq&&i>0||j>0&&!i,t:j*(.75+(sh.seq||0)*sh.m)+(sh.seq||0)*i,o:shell(s,p,sh,p.ang+(sh.gap?(i-(sh.m-1)/2)*sh.gap:0),p.pw)})
  if(p.item===2){const v=Math.min(HP-p.hp,35);p.hp+=v;say(s,'heal',p.i,{v:Math.round(v),x:p.x,y:p.y})}
  p.delay+=cost[p.shot]+cargoCost[p.item]+s.clock*4;if(p.item)p.items&=~(1<<p.item-1);if(p.shot===2)p.ss=SSWAIT
  p.last=p.pw;p.ch=false;s.shooter=p.i;say(s,'shoot',p.i,{v:p.shot,p:+p.pw.toFixed(2),x:p.x,y:p.y})
@@ -74,9 +74,11 @@ function die(s,q,by,own){
  if(q.out)return;q.out=true;q.hp=0;const killer=s.p[by];if(killer&&!own&&by!==q.i){killer.score+=25;killer.kills++}
  say(s,q.y<SINK+2?'sink':'dead',q.i,{j:by,x:q.x,y:Math.max(-2,q.y)})
 }
+// The crater is a shallow bowl, much smaller than the blast that hurts. The last bit of ground is hard rock and wears away slower still.
+export const crater=(r,dig=1)=>[r*.78*dig**.25,r*.27*dig]
 function blast(s,o){
- const {x,y}=o,m=o.im||o,r=m.r,R=r*(m.dig||1),B=baseOf(s.land)
- for(let i=col(x-R);i<=col(x+R);i++){const d=X(i)-x;if(Math.abs(d)>=R||s.buf[i]<=0)continue;const half=Math.sqrt(R*R-d*d)*.82,t=B[i]+s.buf[i],hi=y+half,lo=y-half;if(lo>=t)continue;s.buf[i]=Math.max(0,hi>=t?lo-B[i]:s.buf[i]-(hi-Math.max(lo,B[i])));if(s.buf[i]<.14)s.buf[i]=0}
+ const {x,y}=o,m=o.im||o,r=m.r,[R,full]=crater(r,m.dig),deep=full*(s.all?.75:1),B=baseOf(s.land)
+ for(let i=col(x-R);i<=col(x+R);i++){const d=X(i)-x;if(Math.abs(d)>=R||s.buf[i]<=0)continue;if(y-r>=B[i]+s.buf[i])continue;const cut=deep*Math.sqrt(1-d*d/R/R),soft=Math.max(0,s.buf[i]-ROCK);s.buf[i]=cut<=soft?s.buf[i]-cut:Math.min(s.buf[i],ROCK)-(cut-soft)*.6;if(s.buf[i]<.14)s.buf[i]=0}
  s.map=enc(s.buf)
  for(const q of alive(s)){const d=Math.hypot(q.x-x,q.y+.55-y);if(d<r+.75){const near=clamp(1-(d-.55)/(r+.2),.12,1);hurt(s,q,m.dmg*near*(d<.85?1.15:1),o.i,x,y,d<.85);q.dx=clamp((q.x-x)*1.6,-2.2,2.2)*(r>2?1.4:1);q.vy=Math.max(q.vy,1.6)}}
  say(s,'blast',o.i,{x,y,v:+r.toFixed(1),q:o.k})
@@ -91,8 +93,8 @@ function land(s,o,direct){
   if(m.split){for(let i=0;i<m.split;i++)s.o.push({...o,im:{...m,split:0,b:0},vx:o.vx+(i-1)*2.6,vy:o.vy+(i%2)*1.2});o.dead=true}return
  }
  blast(s,o);o.dead=true
- for(let i=0;i<m.bolt;i++)s.bolts.push({t:.3+i*.22,x:o.x+(m.bolt>1?(i-(m.bolt-1)/2)*(m.bolt>2?1.7:1.5):0),i:o.i,dmg:m.bolt>2?14:13})
- if(m.zap)s.bolts.push({t:.25,x:o.x,i:o.i,dmg:14})
+ for(let i=0;i<m.bolt;i++)s.bolts.push({t:.5+i*.26,x:o.x+(m.bolt>1?(i-(m.bolt-1)/2)*(m.bolt>2?1.7:1.5):0),i:o.i,dmg:m.bolt>2?17:18})
+ if(m.zap)s.bolts.push({t:.45,x:o.x,i:o.i,dmg:14})
 }
 function fly(s,o,dt){
  const h=dt/3;for(let k=0;k<3&&!o.dead;k++){
@@ -152,7 +154,7 @@ export function stepMeriam(s,dt,inputs){
   if(s.on.every(i=>s.p[i].lock||s.p[i].hp<=0)){if(s.all)for(const i of s.on)if(s.p[i].hp>0&&s.p[i].pw>0)fire(s,s.p[i]);s.phase='fly';s.wait=.55;for(const p of s.p)p.run=false}
  }
  else if(s.phase==='fly'){
-  for(const q of s.im){q.t-=dt;if(q.t<=0){s.o.push(q.o);q.dead=true}}s.im=s.im.filter(q=>!q.dead)
+  for(const q of s.im){q.t-=dt;if(q.t<=0){s.o.push(q.o);q.dead=true;if(q.late)say(s,'spit',q.o.i)}}s.im=s.im.filter(q=>!q.dead)
   for(const o of [...s.o])fly(s,o,dt);s.o=s.o.filter(o=>!o.dead)
   for(const b of s.bolts){b.t-=dt;if(b.t<=0){b.dead=true;const y=Math.max(top(s,b.x),-3);say(s,'bolt',b.i,{x:b.x,y});blast(s,{x:b.x,y,r:1.05,dmg:b.dmg,i:b.i,k:'setrum'})}}s.bolts=s.bolts.filter(b=>!b.dead)
   if(s.o.length||s.im.length||s.bolts.length||s.p.some(p=>p.hp>0&&p.fly))s.wait=.7

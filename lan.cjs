@@ -4,8 +4,8 @@ const isPrivate=a=>/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a)
 // Prefer the Wi-Fi or Ethernet address over virtual adapters.
 const nets=Object.entries(os.networkInterfaces()).flatMap(([name,l])=>l.map(x=>({name,...x}))).filter(x=>x.family==='IPv4'&&!x.internal&&isPrivate(x.address)).sort((a,b)=>/virtual|vethernet|wsl|docker|vmware|vbox|tailscale/i.test(a.name)-/virtual|vethernet|wsl|docker|vmware|vbox|tailscale/i.test(b.name))
 const ip=nets[0]?.address||'127.0.0.1',PORT=+process.env.PORT||4173,SAFE=PORT+1
-const kinds={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',txt:'text/plain'}
-const root=path.join(__dirname,'docs'),files=new Set([...fs.readdirSync(root).filter(f=>f.split('.').pop() in kinds),...fs.readdirSync(path.join(root,'kits')).map(f=>'kits/'+f)])
+const kinds={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2',txt:'text/plain',wasm:'application/wasm',data:'application/octet-stream',tflite:'application/octet-stream',binarypb:'application/octet-stream'}
+const root=path.join(__dirname,'docs'),files=new Set([...fs.readdirSync(root).filter(f=>f.split('.').pop() in kinds),...['kits','kamera'].flatMap(d=>fs.readdirSync(path.join(root,d)).map(f=>d+'/'+f))])
 const room=/^\/play\/[A-Z]{4}$/,streams=new Set()
 const own=req=>{try{return new URL(req.headers.origin).host===req.headers.host}catch{return false}}
 function spread(from,name,text){

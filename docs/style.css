@@ -455,3 +455,9 @@ body.hunt.armed #dial:after{content:"";position:absolute;width:22px;aspect-ratio
  dialog:has(#closet) #save{width:100%;margin-top:6px}
  #closet .gallery{grid-template-columns:repeat(6,minmax(0,1fr));max-height:calc(100vh - 170px);margin-bottom:0}
 }
+/* Webcam mirror for Lari Rintang */
+.cam{position:relative;border-radius:16px;overflow:hidden;background:var(--ink)}.cam canvas{display:block;width:100%;aspect-ratio:4/3;max-height:none}
+.cam p{position:absolute;left:6px;right:6px;bottom:6px;margin:0;background:var(--cream);color:var(--ink);border-radius:11px;padding:4px 10px;font-weight:700;font-size:15px;line-height:1.2;text-align:center}.cam p:empty{display:none}
+#match .cam,#podium .cam{position:absolute;right:calc(16px + var(--safeR,0px));bottom:calc(16px + var(--safeB));width:clamp(170px,19vw,300px);box-shadow:0 0 0 4px var(--cream),0 6px 0 4px #0003;pointer-events:none}
+#rules .cam{background:var(--paper);text-align:center;border-radius:14px;padding:6px}#rules .cam canvas{height:158px;width:auto;margin:auto;border-radius:10px;background:var(--ink)}#rules .cam p{position:static;background:none;padding:4px 4px 0;font-size:14px}
+body.camera #match footer{right:calc(48px + clamp(170px,19vw,300px));flex-wrap:nowrap}body.camera #match #keys{flex:0 1 auto;min-width:0;white-space:normal}body.camera #mission{font-size:20px}

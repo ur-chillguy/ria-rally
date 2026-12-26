@@ -21,7 +21,7 @@ Klik satu game di peta, lalu muncul cuplikannya: pertandingan sungguhan yang dim
 
 | Game | Pemain | Gerakan HP | Keyboard P1 |
 |---|---|---|---|
-| Lari Rintang | 1–4 | Ayun tangan untuk lari, loncat, jongkok, geser badan | W/Spasi, S, A, D |
+| Lari Rintang | 1–4 | Ayun tangan untuk lari, loncat, jongkok, geser badan. Bisa juga tanpa HP lewat webcam | W/Spasi, S, A, D |
 | Pocket Tennis | 1–4 | Ayun samping, naik untuk lob, turun untuk smash | WASD, Spasi, Q, E |
 | Duel Bambu | 1–2 | Tebas datar atau tegak, tahan tombol untuk tangkis | Spasi, E, W, S |
 | Golf Target | 1–4 | Ayun HP seperti stik golf, atau ketuk 3 kali | A D bidik, W S ganti stik, Spasi 3 kali (mulai, tenaga, garis putih), J jurus, K efek |
@@ -48,7 +48,7 @@ HP tanpa giroskop tetap bisa mengayun, lari, dan loncat. Geser dilakukan dengan 
 
 ## Musik Ramein Beat
 
-Lagu bawaan dibuat sendiri: dua lagu asli dan delapan aransemen melodi yang sudah domain publik. Lagu O2Jam tidak disertakan karena masih ada pemegang haknya. Punya filenya sendiri? Tekan **Pakai lagu dari komputermu** di room, dan game menyusun nadanya dari ketukan lagu itu. File chart `.ojn` milikmu juga bisa dibuka bersama file lagunya (MP3, OGG, atau WAV). Kalau nadanya kurang pas, geser dengan **Geser musik**. File `.ojm` tidak didukung. File dibaca di perangkat host saja dan tidak dikirim ke mana pun.
+Lagu bawaan dibuat sendiri: dua lagu asli dan delapan aransemen melodi yang sudah domain publik.
 
 ## Main lewat internet
 
@@ -62,7 +62,7 @@ Golf Target ada di `golf.js` (tiga ketukan, jurus, terbangnya bola, CPU), `holes
 
 Battle Arena terbagi enam: `battle.js` untuk aturan dan data hero, `maps.js` untuk bentuk arena dan jalan CPU, `barang.js` untuk peti, tong, guci, dan pilar, `moves.js` untuk animasi, `brawl.js` untuk gambar dan efek, `land.js` untuk model arena. Arena baru cukup ditambah di `maps.js`, lalu diberi tampilan di `land.js` dan `worlds.js`.
 
-Game yang lebih baru memisah aturan dan gambar. Aturannya di `bomb.js`, `meriam.js`, `futsal.js`, `ring.js` (Hoop Shot), `buru.js` (Buru Monster), dan `irama.js` (Ramein Beat, termasuk lagu dan susunan nada). Gambarnya di `pesta.js`, `medan.js` (Meriam Ngamuk), dan `disko.js` (Ramein Beat), dengan model di `mainan.js`. `rekam.js` mencari tempo dan ketukan dari file lagu sendiri.
+Game yang lebih baru memisah aturan dan gambar. Aturannya di `bomb.js`, `meriam.js`, `futsal.js`, `ring.js` (Hoop Shot), `buru.js` (Buru Monster), dan `irama.js` (Ramein Beat, termasuk lagu dan susunan nada). Gambarnya di `pesta.js`, `medan.js` (Meriam Ngamuk), dan `disko.js` (Ramein Beat), dengan model di `mainan.js`.
 
 Sumber ada di folder utama dan GitHub Pages menyajikan `docs`. Jalankan `npm run build` setelah mengubah sumber.
 
@@ -76,7 +76,9 @@ Sumber ada di folder utama dan GitHub Pages menyajikan `docs`. Jalankan `npm run
 | `wajah.js`, `rasa.js` | Mata dan mulut tiap karakter, dan kapan ekspresinya berubah |
 | `musik.js` | Lagu latar: satu untuk tiap game, pulau, room, dan podium |
 | `bunyi.js`, `telinga.js`, `sfx.js` | Resep efek suara, posisi kiri dan kanan menurut kamera, pemutar musik, mesin kart, dan suasana |
-| `irama.js`, `ojn.js` | Lagu Ramein Beat dan pembaca chart `.ojn` |
+| `irama.js` | Lagu dan susunan nada Ramein Beat |
+| `badan.js`, `kamera.js` | Lari Rintang lewat webcam: titik badan jadi jalur, loncat, jongkok, dan tempo |
+| `letus.js` | Efek tiap senjata Meriam Ngamuk: petir, api, asap, retakan |
 | `docs/layar.js` | Bingkai horizontal di HP |
 | `net.js`, `lan.cjs` | Jaringan dan server lokal |
 

@@ -6,7 +6,7 @@ import {burst,mood,confetti} from './juice.js'
 import {songs,arrange,upcoming,infoOf,LEAD,GRADES,levelNames} from './irama.js'
 import {keep,listen,stand} from './pesta.js'
 const V=(x,y,z)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp
-export const beatOf=(s,t)=>s.song<0?(t-LEAD)*infoOf(-1).bpm/60:(()=>{const b=arrange(s.song).beats;let lo=0,hi=b.length-1;while(lo<hi){const m=lo+hi+1>>1;if(b[m].t<=t)lo=m;else hi=m-1}const n=b[lo+1]||{t:b[lo].t+.5};return lo+(t-b[lo].t)/(n.t-b[lo].t)})()
+export const beatOf=(s,t)=>(()=>{const b=arrange(s.song).beats;let lo=0,hi=b.length-1;while(lo<hi){const m=lo+hi+1>>1;if(b[m].t<=t)lo=m;else hi=m-1}const n=b[lo+1]||{t:b[lo].t+.5};return lo+(t-b[lo].t)/(n.t-b[lo].t)})()
 let floor
 export function discoShot(s,aspect){
  const n=s.p.length,tall=aspect<1.05,sway=Math.sin(s.t*.3)*1.1,cols=Math.min(4,n),solo=!tall&&s.p.filter(p=>!p.bot).length===1,d=tall?11.5:Math.max(9.2,cols*2.3)+(solo?2.6:0);return [V(sway,tall?3.6:3.1,d),V(sway*.3,tall?.1:1.35,-1),44]

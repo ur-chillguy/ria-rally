@@ -1,5 +1,4 @@
 // Ramein Beat: a seven-lane rhythm game. Songs are written out below as notes, so charts, sound and judging share one clock.
-import {fold} from './ojn.js'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 export const LEAD=2.4,LEVELS=['EX','NX','HX'],levelNames=['EX, santai','NX, normal','HX, jari keriting']
 export const GRADES=['COOL','GOOD','BAD','MISS']
@@ -82,15 +81,11 @@ export function charter(src,lv,keys){
  return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(([t,k,l])=>[+t.toFixed(3),k,+l.toFixed(3)])
 }
 const charts={}
-// A song from the player's own file lives only on the host; phones get the next few notes with every frame.
-export const own={song:null}
-const source=k=>k<0?own.song:arrange(k)
-export const infoOf=k=>k<0?{n:own.song?.n||'Lagu dari file',by:own.song?.by||'Dari perangkat ini',bpm:own.song?.bpm||128}:songs[k]
-export const chartOf=(k,lv,keys)=>{const id=(k<0?own.song.id:k)+'/'+lv+'/'+keys;return charts[id]??=k<0&&own.song.charts?keys===7?own.song.charts[lv]:fold(own.song.charts[lv]):charter(source(k),lv,keys)}
-export const lengthOf=k=>source(k)?.length||60
+export const infoOf=k=>songs[k]||songs[0]
+export const chartOf=(k,lv,keys)=>{const id=k+'/'+lv+'/'+keys;return charts[id]??=charter(arrange(k),lv,keys)}
+export const lengthOf=k=>arrange(k)?.length||60
 // What is on screen: [index, time, lane, length].
 export function upcoming(s,keys,ahead=2.6){
- if(s.song<0&&!own.song)return (s.win?.[keys]||[])
  const c=chartOf(s.song,s.lv,keys),out=[];let i=0,lo=0,hi=c.length;while(lo<hi){const m=lo+hi>>1;if(c[m][0]<s.t-6)lo=m+1;else hi=m}
  for(i=lo;i<c.length&&c[i][0]<s.t+ahead;i++)if(c[i][0]+c[i][2]>s.t-.35)out.push([i,...c[i]]);return out
 }
@@ -98,10 +93,10 @@ export function upcoming(s,keys,ahead=2.6){
 const gain=[[3,2,-10,-50],[2,1,-10,-50],[1,0,-7,-40]],worth=[200,100,4,-10]
 const say=(s,k,i,o)=>{s.ev.push({n:++s.evn,k,i,...o});if(s.ev.length>20)s.ev.shift()}
 export function resetIrama(s,{song=0,level=0,speed=1}={}){
- s.song=song<0&&!own.song?0:Math.min(songs.length-1,song);s.lv=clamp(level,0,2);s.sp=speed;s.ev=[];s.evn=0;s.len=lengthOf(s.song)
+ s.song=clamp(song|0,0,songs.length-1);s.lv=clamp(level,0,2);s.sp=speed;s.ev=[];s.evn=0;s.len=lengthOf(s.song)
  for(const p of s.p)Object.assign(p,{k:p.k===4?4:7,ix:0,gone:[],dn:0,ln:[],off:0,cb:0,mx:0,cnt:[0,0,0,0],pill:0,cool:0,jam:0,jg:0,hp:1000,weak:false,g:-1,ga:-9,ge:0,ai:{},beam:0,skill:p.bot?[.55,.7,.82][Math.floor(Math.random()*3)]:0})
 }
-const windows=s=>{const b=s.song<0?infoOf(-1).bpm:bpmAt(songs[s.song],s.t);return [Math.max(.052,7.5/b),Math.min(.17,22.5/b),Math.min(.22,31.25/b)]}
+const windows=s=>{const b=bpmAt(songs[s.song],s.t);return [Math.max(.052,7.5/b),Math.min(.17,22.5/b),Math.min(.22,31.25/b)]}
 export function grade(s,p,g,lane,err=0){
  if(g===2&&p.pill>0){p.pill--;g=0;say(s,'pill',p.i)}
  p.cnt[g]++;p.hp=clamp(p.hp+gain[s.lv][g]*(p.weak&&g<2?6:1),0,1000)
@@ -142,5 +137,4 @@ export function stepIrama(s,dt,inputs){
   }
   p.ln=p.ln.filter(l=>{if(now<l.e+.02)return true;grade(s,p,0,l.l);return false})
  }
- if(s.song<0){s.win={};for(const k of new Set(s.p.map(p=>p.k)))s.win[k]=upcoming(s,k)}
 }

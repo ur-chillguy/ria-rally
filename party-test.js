@@ -32,7 +32,9 @@ const tests={
   run(s,.8,{[id]:{a:true}});assert.ok(p.ch&&p.pw>.3&&p.pw<.6);const pw=p.pw;step(s,D,{[id]:{}});assert.ok(p.lock);assert.ok(Math.abs(p.last-pw)<.03);assert.equal(s.phase,'fly')
   const who=s.on[0];assert.ok(run(s,14,{},()=>s.phase==='turn'));assert.notEqual(s.on[0],who,'the other one is next')
   // Digging: ground goes away, and nobody stands on nothing.
-  const before=s.buf.reduce((a,v)=>a+v,0),q=s.p[s.on[0]];q.dir=1;run(s,.2);run(s,.5,{[q.id]:{a:true}});step(s,D,{});run(s,12,{},()=>s.phase==='turn');assert.ok(s.buf.reduce((a,v)=>a+v,0)<before-.5,'shells dig')
+  // A shot can still fly out to sea, so a few turns count.
+  const land=()=>s.buf.reduce((a,v)=>a+v,0),before=land();for(let i=0;i<6&&land()>before-.5&&s.phase==='turn';i++){const q=s.p[s.on[0]];q.dir=q.x>0?-1:1;run(s,.2);run(s,.5,{[q.id]:{a:true}});step(s,D,{});run(s,12,{},()=>s.phase==='turn')}
+  assert.ok(land()<before-.5,'shells dig')
   s.buf.fill(0);run(s,5);assert.ok(s.p.some(p=>p.hp<=0),'no land means the sea')
   assert.equal(rides.length,6);for(const r of rides)assert.equal(r.s.length,3)
   assert.ok(start(3,people(4),{opt:{duo:true}}).duo)
