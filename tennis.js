@@ -37,7 +37,7 @@ function launch(s,p){
  const speed=serve?7.8+6.2*k:smash?13+6.3*k:(back?6.45:6.65)+(back?7.4:7.95)*k
  const target=serve?clamp(-p.z*.65+p.shot*2.6,-4.1,4.1):clamp(b.z*.18+p.shot*(back?4.95:4.75),-4.78,4.78)
  const dx=-sd*depth-b.x
- const flight=lob?2.07-.23*k:clamp(Math.abs(dx)/speed,smash?.32:.47,1.85)
+ const flight=(lob?2.07-.23*k:clamp(Math.abs(dx)/speed,smash?.32:.47,1.85))*(s.chill?1.24:1)
  b.vx=dx/flight;b.vz=(target-b.z)/flight
  b.y=serve?2.95:smash?clamp(b.y,2.25,3.58):lob?1.05:1.33
  b.vy=4.5*flight-(b.y-.32)/flight
@@ -50,7 +50,7 @@ function point(s,team){
  s.team[team]++
  for(const p of s.p){p.score=s.team[p.i%2];p.run=false}
  s.phase='point';s.wait=0;s.winner=team
- if(s.team[team]>=7)s.left=0
+ if(s.team[team]>=7&&!s.practice)s.left=0
 }
 function reach(p,b){
  return Math.hypot(p.x-b.x,p.z-b.z)<2.09&&(b.x-p.x)*side(p.i)<1.24
@@ -91,10 +91,12 @@ export function stepTennis(s,dt,inputs){
   if(u.swing)u.swing=null
   p.cd-=dt;p.action=Math.max(0,p.action-dt);p.run=false
   if(!p.action)p.lefty=!!u.left
-  if(s.phase==='point')continue
+  // A swing always shows on the character, even when there is nothing to hit yet.
+  const idle=()=>{if(swing&&p.cd<=0){startStroke(p,swing.stroke||'fore',0,swing,u);p.window=0}}
+  if(s.phase==='point'){idle();continue}
   const view=u.pov&&sd===1?-1:1
   if(s.phase==='serve'){
-   if(i!==s.server)continue
+   if(i!==s.server){idle();continue}
    b.y=1.1+.09*Math.sin(s.wait*6)
    b.z=p.z+(p.lefty?-.29:.29)*sd
    if(swing||u.a||s.wait>(p.bot?1.1:5)){
@@ -114,7 +116,7 @@ export function stepTennis(s,dt,inputs){
   if(p.bot)swing=cpuShot(s,p)
   const incoming=b.vx*sd>0
   if(incoming&&!b.bounce&&b.vy<1.75&&b.y>=1.55&&b.y<5.8&&Math.abs(b.x-p.x)<4.6&&Math.abs(b.z-p.z)<2.5)s.smashFor=i
-  if((u.a||swing)&&p.cd<=0){
+  if((u.a||swing)&&(p.cd<=0||swing?.fix)){
    const raw=swing?swing.curve:(u.x||0)
    const aim=raw*((swing?swing.pov:u.pov)&&sd===1?-1:1)
    const stroke=swing?.stroke||u.stroke||(!swing&&s.smashFor===i?'smash':classify(raw,0,.55,swing?swing.left:u.left))

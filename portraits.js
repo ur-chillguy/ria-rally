@@ -16,7 +16,7 @@ async function make(){
   let loaded=[];g.traverse(o=>{if(o.isMesh)loaded.push(new Promise(done=>{if(o.material.map.image)done();else o.material.map.onUpdate=done;setTimeout(done,80)}))})
   await Promise.all(loaded)
   r.render(scene,cam);ctx.drawImage(r.domElement,i%10*120,Math.floor(i/10)*140)
-  g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}})
+  g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(!o.material.userData.shared)o.material.map.dispose();o.material.dispose()}})
  }
  window.out=sheet.toDataURL('image/webp',.91)
  sheet.style.background='#849fc3';document.body.style='margin:0';document.body.append(sheet)

@@ -1,5 +1,6 @@
 import {blendBones} from './pose.js'
 import * as T from 'three'
+import {learn,isFace,faceMap} from './wajah.js'
 const unpack=(s,C=Float32Array)=>new C(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer)
 let catalog,rig,files={},selection={},sex=0,version=0,parts=[]
 export let active=false
@@ -56,6 +57,7 @@ function append(set,k,pics,meshes){
   }
 }
 let defaults3d=[],assets,skeletons
+export const dressed=id=>!!defaults3d[Math.floor(id)]
 const pending=new Map()
 export function dress(id){
  if(!skeletons||id<4||defaults3d[id])return
@@ -65,8 +67,12 @@ export function dress(id){
  }).finally(()=>pending.delete(id)))
  return pending.get(id)
 }
-export async function loadHeroes(){
+export const kit=id=>defaults3d[id]
+let heroes
+export const loadHeroes=()=>heroes??=heroesFile()
+async function heroesFile(){
  let [clothes,rigs]=await fetch('heroes.json').then(r=>r.json())
+ learn(clothes)
  skeletons=rigs.map(([n,c])=>[n,c.map(a=>unpack(a))])
  for(let i=0;i<4;i++){
   let [gender,names]=clothes[i],set=[]
@@ -82,18 +88,20 @@ export function custom(p,parent){
  if(!local&&!defaults3d.length)return
  let [nb,clips,set]=local?parts:defaults3d[Math.floor(p.look)]||defaults3d[0]
  if(!local)set=[...set,...(p.wings?assets.wing:[]),...(p.blade?assets.blade:[])]
+ const faces=[]
  let items=set.map(a=>{
   let dest=new T.BufferAttribute(new Float32Array(a.pos.length),3)
   for(let [ix,pic] of a.pr){
-   let map=new T.TextureLoader().load('data:image/webp;base64,'+pic);map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.wrapS=map.wrapT=T.RepeatWrapping
+   const own=!local&&isFace(pic)
+   let map=own?faceMap(pic,p.look):new T.TextureLoader().load('data:image/webp;base64,'+pic);if(!own){map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.wrapS=map.wrapT=T.RepeatWrapping}
    let geo=new T.BufferGeometry();geo.setAttribute('position',dest);geo.setAttribute('uv',new T.BufferAttribute(a.uv,2));geo.setIndex(new T.BufferAttribute(ix,1))
-   let obj=new T.Mesh(geo,new T.MeshBasicMaterial({map,side:T.DoubleSide,alphaTest:.38}));obj.scale.setScalar(1.36);obj.frustumCulled=false;parent.add(obj)
+   let obj=new T.Mesh(geo,new T.MeshBasicMaterial({map,side:T.DoubleSide,alphaTest:.38}));obj.scale.setScalar(1.36);obj.frustumCulled=false;obj.castShadow=true;parent.add(obj);if(own){obj.material.userData.shared=true;faces.push([obj.material,pic])}
   }
   return {...a,dest}
  })
  const buf=new Float32Array(nb*16)
- return (time,move,sportPose)=>{
- let m=blendBones(clips[+(move&&!sportPose)],nb,time,sportPose,buf,move&&sportPose&&!sportPose.t?clips[1]:null),offset=0
+ const wear=(time,move,sportPose)=>{
+ let m=sportPose?.overlay?sportPose.overlay(clips,nb,buf):blendBones(clips[move&&!sportPose?1:0],nb,time,sportPose,buf,move&&sportPose&&!sportPose.t?clips[1]:null),offset=0
  for(let {pos,j,w,anchor,dest} of items){
   for(let i=0;i<pos.length/3;i++){
    let x=0,y=0,z=0,a=pos[3*i],b=pos[3*i+1],c=pos[3*i+2]
@@ -106,5 +114,10 @@ export function custom(p,parent){
   }
   dest.needsUpdate=true
  }
+ return buf
  }
+ // Changes the expression. Cheap to call every frame.
+ let shown='biasa'
+ if(faces.length)wear.face=mood=>{if(mood===shown)return;shown=mood;for(const [m,pic] of faces)m.map=faceMap(pic,p.look,mood)}
+ return wear
 }
