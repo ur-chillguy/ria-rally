@@ -17,12 +17,12 @@ const enc=a=>{let o='';for(const v of a)o+=String.fromCharCode(35+Math.round(cla
 export const dec=s=>Array.from(s,c=>(c.charCodeAt(0)-35)/10)
 // n shells, gap in degrees between them, dmg, blast radius, dig factor, delay.
 export const rides=[
- {n:'Kerbau Besi',c:'#5d6796',tip:'Kuat dan simpel',s:[{n:'Peluru',m:1,dmg:27,r:1.7,k:'bola'},{n:'Dobel',m:2,seq:.22,dmg:16,r:1.35,k:'bola'},{n:'Seruduk',m:1,dmg:50,r:2.7,k:'besar'}]},
- {n:'Kodok Bom',c:'#3fae5a',tip:'Pelurunya mantul',s:[{n:'Mantul',m:1,dmg:25,r:1.6,k:'kodok',b:1},{n:'Pecah',m:1,dmg:13,r:1.2,k:'kodok',b:1,split:3},{n:'Loncat 5',m:1,dmg:17,r:1.5,k:'kodok',b:4,each:1}]},
- {n:'Landak Duri',c:'#c98a50',tip:'Tembakan menyebar',s:[{n:'3 Duri',m:3,gap:3.4,dmg:10.5,r:1.05,k:'duri'},{n:'5 Duri',m:5,gap:3.2,dmg:8,r:1,k:'duri'},{n:'Hujan Duri',m:9,gap:2.1,dmg:8.5,r:1.1,k:'duri'}]},
- {n:'Naga Api',c:'#e2483a',tip:'Peluru lurus dan ngejar',s:[{n:'Api',m:1,dmg:25,r:1.5,k:'api',g:.72},{n:'Pengejar',m:1,dmg:23,r:1.5,k:'api',home:1},{n:'Nafas Naga',m:6,seq:.09,gap:.7,dmg:11,r:1.3,k:'api',g:.72}]},
- {n:'Becak Petir',c:'#f2b21f',tip:'Petir nyamber dari langit',s:[{n:'Setrum',m:1,dmg:15,r:1.2,k:'setrum',bolt:1},{n:'Dua Petir',m:1,dmg:9,r:1,k:'setrum',bolt:2},{n:'Badai Petir',m:1,dmg:12,r:1.4,k:'setrum',bolt:5}]},
- {n:'Gasing Bor',c:'#8c57ec',tip:'Jago bikin lawan jatuh',s:[{n:'Bor',m:1,dmg:19,r:1.9,dig:1.45,k:'bor'},{n:'Gali Dalam',m:3,seq:.3,dmg:9,r:1.4,dig:1.6,k:'bor'},{n:'Belah Bumi',m:1,dmg:27,r:3.1,dig:1.7,k:'bor'}]},
+ {n:'Titan',c:'#5c78dc',tip:'Kuat dan simpel',s:[{n:'Peluru',m:1,dmg:27,r:1.7,k:'bola'},{n:'Dobel',m:2,seq:.22,dmg:16,r:1.35,k:'bola'},{n:'Meriam Berat',m:1,dmg:50,r:2.7,k:'besar'}]},
+ {n:'Ricochet',c:'#58c25e',tip:'Pelurunya mantul',s:[{n:'Mantul',m:1,dmg:25,r:1.6,k:'granat',b:1},{n:'Pecah',m:1,dmg:13,r:1.2,k:'granat',b:1,split:3},{n:'Mantul 5',m:1,dmg:17,r:1.5,k:'granat',b:4,each:1}]},
+ {n:'Viper',c:'#f08a3a',tip:'Tembakan menyebar',s:[{n:'3 Roket',m:3,gap:3.4,dmg:10.5,r:1.05,k:'misil'},{n:'5 Roket',m:5,gap:3.2,dmg:8,r:1,k:'misil'},{n:'Hujan Roket',m:9,gap:2.1,dmg:8.5,r:1.1,k:'misil'}]},
+ {n:'Inferno',c:'#e23b3b',tip:'Peluru lurus dan ngejar',s:[{n:'Plasma',m:1,dmg:25,r:1.5,k:'api',g:.72},{n:'Pengejar',m:1,dmg:23,r:1.5,k:'api',home:1},{n:'Semburan Api',m:6,seq:.09,gap:.7,dmg:11,r:1.3,k:'api',g:.72}]},
+ {n:'Volt',c:'#ffd23a',tip:'Petir nyamber dari langit',s:[{n:'Setrum',m:1,dmg:15,r:1.2,k:'setrum',bolt:1},{n:'Dua Petir',m:1,dmg:9,r:1,k:'setrum',bolt:2},{n:'Badai Petir',m:1,dmg:12,r:1.4,k:'setrum',bolt:5}]},
+ {n:'Quake',c:'#8c6bea',tip:'Jago bikin lawan jatuh',s:[{n:'Bor',m:1,dmg:19,r:1.9,dig:1.45,k:'bor'},{n:'Gali Dalam',m:3,seq:.3,dmg:9,r:1.4,dig:1.6,k:'bor'},{n:'Belah Bumi',m:1,dmg:27,r:3.1,dig:1.7,k:'bor'}]},
 ]
 const cost=[100,135,200]
 export const cargo=[['Biasa',''],['Dobel','Tembak dua kali'],['Obat','Darah +35'],['Pindah','Pelurunya jadi pintu pindah tempat']],cargoCost=[0,65,70,45],SSWAIT=4

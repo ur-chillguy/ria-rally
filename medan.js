@@ -8,11 +8,13 @@ import {keep,listen,stand} from './pesta.js'
 const V=(x,y,z)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
 const FRONT=1.5,BACK=-1.5
 const looks={kawah:['#8bd17a','#6b4656','#4a2f3e','#ffb35e'],dermaga:['#8bdc62','#c98f63','#8a5a3a','#fbe3a6'],hutan:['#5fd0a0','#4d6a78','#33495a','#9fffe0'],kota:['#ffb45a','#9a6fae','#5d4488','#ffe08f']}
-let ground,shown='',mat
+let ground,shown='',mat,high=null
+// How steep the land is under a vehicle, from track to track.
+const slope=x=>{const at=x=>{const i=Math.floor((x+W/2)/DX);return high&&i>=0&&i<N&&high[i]>-50?high[i]:null},a=at(x-.6),b=at(x+.6);return a==null||b==null?0:clamp(Math.atan2(b-a,1.2),-.5,.5)}
 // Rebuilt only when the land changes.
 function shape(s,venue){
  const key=s.land+venue+s.map;if(key===shown)return;shown=key
- const H=dec(s.map),B=baseOf(s.land),[grass,soil,deep,edge]=(looks[venue]||looks.dermaga).map(c=>new T.Color(c)),P=[],C=[],Q=[]
+ const H=dec(s.map),B=baseOf(s.land);high=H.map((h,i)=>h>.12?B[i]+h:-99);const [grass,soil,deep,edge]=(looks[venue]||looks.dermaga).map(c=>new T.Color(c)),P=[],C=[],Q=[]
  const quad=(a,b,c,d,n,c1,c2=c1)=>{for(const [p,k] of [[a,c1],[b,c1],[c,c2],[a,c1],[c,c2],[d,c2]]){P.push(...p);Q.push(...n);C.push(k.r,k.g,k.b)}}
  const on=i=>i>=0&&i<N&&H[i]>.12,top=i=>B[i]+H[i],y=(i,j)=>on(i)&&on(j)?(top(i)+top(j))/2:on(i)?top(i):top(j),low=(i,j)=>on(i)&&on(j)?(B[i]+B[j])/2:on(i)?B[i]:B[j]
  for(let i=0;i<N;i++){
@@ -45,10 +47,10 @@ export function war(K,scene,s,t,dt,viewer,venue){
  for(const p of s.p){
   if(p.y<SINK-2)continue
   const ride=rides[p.mob],c=s.duo?K.colors[p.i%2]:K.colors[p.i],dead=p.hp<=0,act=(s.phase==='turn'||s.phase==='pick')&&(s.phase==='pick'||s.on.includes(p.i)&&!p.lock)&&!dead,mine=!p.bot
-  const g=new T.Group;g.position.set(p.x,p.y+Math.abs(Math.sin(t*14))*(p.run?.06:0),0);g.scale.setScalar(1.05);if(dead)g.rotation.z=.5*p.dir;else if(p.fly)g.rotation.z=Math.sin(t*9)*.12;K.dynamic.add(g)
-  const f=new T.Group;f.scale.x=p.dir;if(p.hit>0)f.position.x=Math.sin(t*70)*.09;g.add(f);if(p.mob===5)K.model('ride5',0,0,0,1,f).rotation.y=t*9;else K.model('ride'+p.mob,0,0,0,1,f)
-  const gun=K.model('laras'+p.mob,0,.82,.02,1,f);gun.rotation.z=p.ang*Math.PI/180;if(p.ch)gun.position.x=-.14*p.pw*Math.sin(t*60)*.5
-  if(!dead){const po=pose({beat:t+p.i},p.joy?20:p.ch?25:24);po.jump*=.6;const o=K.actor(p,p.i,true);o.a.position.set(p.x-p.dir*.3,p.y+.62,-.12);o.a.scale.setScalar(.66);o.b.rotation.set(0,p.dir>0?-Math.PI/2-.35:Math.PI/2+.35,0);o.b.position.y=po.jump;o.blob.visible=false;o.skin?.(t+p.i,false,po)}
+  const g=new T.Group;g.position.set(p.x,p.y+Math.abs(Math.sin(t*14))*(p.run?.06:0),0);g.scale.setScalar(1.05);const tilt=dead||p.fly?0:slope(p.x);g.rotation.z=dead?.5*p.dir:p.fly?Math.sin(t*9)*.12:tilt;K.dynamic.add(g)
+  const f=new T.Group;f.scale.x=p.dir;if(p.hit>0)f.position.x=Math.sin(t*70)*.09;g.add(f);const body=K.model('ride'+p.mob,0,0,0,1,f);if(p.mob===4)body.position.y=.12+Math.sin(t*3+p.i)*.05
+  const gun=K.model('laras'+p.mob,.12,.98,.02,1,f);gun.rotation.order='ZYX';gun.rotation.z=p.ang*Math.PI/180-tilt*p.dir;if(p.mob===5)gun.rotation.x=t*(p.ch?22:5);if(p.ch)gun.position.x=.12-.14*p.pw*Math.sin(t*60)*.5
+  if(!dead){const po=pose({beat:t+p.i},p.joy?20:p.ch?25:24);po.jump*=.6;const o=K.actor(p,p.i,true);o.a.position.set(p.x-p.dir*.3*Math.cos(tilt)-Math.sin(tilt)*.76,p.y+.76-p.dir*.3*Math.sin(tilt),-.04);o.a.scale.setScalar(.66);o.b.rotation.set(0,p.dir>0?-Math.PI/2-.35:Math.PI/2+.35,0);o.b.position.y=po.jump;o.blob.visible=false;o.skin?.(t+p.i,false,po)}
   else for(let i=0;i<3;i++){const u=(t*.8+i/3)%1;K.put('ball','#5a5a7c',p.x+Math.sin(i*2+t)*.25,p.y+1+u*2,.3,.4+u*.5,undefined,undefined,.55*(1-u))}
   // Health, name, and whose turn it is.
   const y=p.y+3.05,k=clamp(K.eye.z*.042,1,1.9);if(!dead){K.put('box','#26305e',p.x,y,.9,1.5*k,.25*k,.06);K.put('box',p.hp>50?'#4be36a':p.hp>25?'#ffc531':'#ff4a3a',p.x-.7*k*(1-p.hp/100),y,.95,1.4*k*p.hp/100,.15*k,.06);const l=K.tag(p.bot?'CPU':p.name||'P'+(p.i+1),c);l.scale.set(2.5*k,.875*k,1);l.position.set(p.x,y+.62*k,.9);K.dynamic.add(l)}
@@ -60,7 +62,7 @@ export function war(K,scene,s,t,dt,viewer,venue){
    if(p.ch){const w=2.6*k;K.put('box','#26305e',p.x,p.y-.55,1.7,w+.14,.42*k,.06);K.put('box',p.pw>.85?'#ff4a3a':'#ffc531',p.x-w/2*(1-p.pw),p.y-.55,1.75,w*p.pw,.3*k,.06);if(p.last)K.put('box','#ffffff',p.x-w/2+w*p.last,p.y-.55,1.8,.08,.5*k,.06)}
   }
  }
- for(const o of s.o){const m=K.model(o.k,o.x,o.y,.1,o.k==='besar'?.62:o.k==='duri'?.5:.6);m.rotation.z=['duri','bor','api'].includes(o.k)?Math.atan2(o.vy,o.vx):-t*9;for(let i=1;i<7;i++)K.put('ball',o.hot?'#ff5a2b':o.k==='setrum'?'#8fe8ff':o.k==='api'?'#ffb03a':'#ffffff',o.x-o.vx*i*.016,o.y-o.vy*i*.016,0,.42-i*.055,undefined,undefined,.62-i*.09)
+ for(const o of s.o){const m=K.model(o.k,o.x,o.y,.1,o.k==='besar'?.62:o.k==='misil'?.55:.6);m.rotation.z=['misil','bor','api'].includes(o.k)?Math.atan2(o.vy,o.vx):-t*9;for(let i=1;i<7;i++)K.put('ball',o.hot?'#ff5a2b':o.k==='setrum'?'#8fe8ff':o.k==='api'?'#ffb03a':'#ffffff',o.x-o.vx*i*.016,o.y-o.vy*i*.016,0,.42-i*.055,undefined,undefined,.62-i*.09)
   if(o.y>14)K.put('dia','#ffe27a',o.x,13.6,.4,.5)}
 }
 export function warReact(s,ui,round,hue){

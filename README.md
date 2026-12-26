@@ -17,6 +17,8 @@ Jika Windows menanyakan firewall, izinkan Node.js di jaringan **Private**. Tanpa
 
 ## Game
 
+Klik satu game di peta, lalu muncul cuplikannya: pertandingan sungguhan yang dimainkan CPU, lengkap dengan cara mainnya. Tekan Lanjut untuk ke room, kode, dan pilihan karakter.
+
 | Game | Pemain | Gerakan HP | Keyboard P1 |
 |---|---|---|---|
 | Lari Rintang | 1–4 | Ayun tangan untuk lari, loncat, jongkok, geser badan | W/Spasi, S, A, D |
@@ -78,7 +80,7 @@ Sumber ada di folder utama dan GitHub Pages menyajikan `docs`. Jalankan `npm run
 | `docs/layar.js` | Bingkai horizontal di HP |
 | `net.js`, `lan.cjs` | Jaringan dan server lokal |
 
-Tes: `node battle-test.js`, `node race-test.js`, `node golf-test.js`, `node kitchen-test.js`, `node party-test.js` (tambah nomor game untuk satu game saja), `node sim.js` (tambah jumlah pemain untuk satu ukuran saja), `node sports-test.js`, `node tour-test.js`, dan `node gesture-test.js all 40`. Tes gerakan memakai jejak sensor simulasi untuk Android, iPhone, sensor 100 Hz, dan HP tanpa giroskop.
+Tes: `node battle-test.js`, `node race-test.js`, `node golf-test.js`, `node kitchen-test.js`, `node party-test.js` (tambah nomor game untuk satu game saja), `node sim.js` (tambah jumlah pemain untuk satu ukuran saja), `node sports-test.js`, `node tour-test.js`, dan `node gesture-test.js` (240 percobaan per gerakan, tambah nomor setelan 0 sampai 8 untuk satu saja). Tes gerakan memakai jejak sensor simulasi untuk Android, iPhone, sensor 100 Hz, dan HP tanpa giroskop.
 
 Gunakan proyek dan publishable key Supabase sendiri di `net.js` untuk deployment terpisah. Jangan memakai service role.
 

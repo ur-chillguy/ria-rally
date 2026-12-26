@@ -68,7 +68,7 @@ export function run(sample,mode,opt={},left=false){
 const pct=(a,p)=>a.sort((x,y)=>x-y)[Math.min(a.length-1,Math.floor(a.length*p))]
 const setups=[['Android',{}],['iPhone',{ios:true}],['Android 100 Hz',{hz:100}],['HP tanpa giroskop',{fused:false}],['Layar horizontal, dipegang kayak raket',{lies:'tall'}],['Layar horizontal, dipegang horizontal',{lies:'wide'}],['Layar horizontal sisi lain, dipegang kayak raket',{lies:'tall',dir:-1}],['iPhone, layar horizontal, dipegang horizontal',{lies:'wide',ios:true}],['Tanpa giroskop, layar horizontal, dipegang kayak raket',{lies:'tall',fused:false}]]
 if(process.argv[1]?.endsWith('gesture-test.js')){
- const N=+process.argv[3]||60;let failed=0
+ const N=+process.argv[3]||240;let failed=0
  for(const [name,opt] of setups.filter((_,i)=>!process.argv[2]||process.argv[2]==='all'||+process.argv[2]===i)){
   console.log('\n'+name)
   for(const kind of ['fore','back','lob','smash']){

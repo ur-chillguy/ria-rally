@@ -21,7 +21,7 @@ button:disabled{opacity:.55;cursor:default}
 #world{position:fixed;inset:0}#world canvas{display:block}
 .screen{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
 .screen>*{pointer-events:auto}
-body[data-screen=title] #title,body[data-screen=map] #map,body[data-screen=lobby] #lobby,body[data-screen=match] #match,body[data-screen=podium] #podium,body[data-screen=pad] #pad,body.solo[data-screen=match] #pad{display:block}
+body[data-screen=title] #title,body[data-screen=map] #map,body[data-screen=intro] #intro,body[data-screen=lobby] #lobby,body[data-screen=match] #match,body[data-screen=podium] #podium,body[data-screen=pad] #pad,body.solo[data-screen=match] #pad{display:block}
 #load{position:fixed;inset:0;z-index:30;display:grid;place-content:center;text-align:center;background:#1a8cea;color:#fff;transition:opacity .5s,visibility .5s}
 #load b{font:400 clamp(48px,10vw,96px)/1 Titan,sans-serif}
 body.loaded #load{opacity:0;visibility:hidden}
@@ -59,6 +59,19 @@ body[data-screen=map] #pins{display:block}
 .tags{display:flex;gap:6px;justify-content:center;margin-top:5px;flex-wrap:wrap}
 .tags span{font-size:13px;font-weight:700;border-radius:8px;padding:1px 8px;background:#e6f0ff;color:#1c559f}.tags .move{background:#ffe3df;color:#a62820}
 #strip{display:none}
+/* Gameplay clip shown before the room */
+.tape{background:var(--ink);color:var(--cream);font-weight:800;font-size:15px;padding:5px 14px 3px;border-radius:99px;display:flex;align-items:center;gap:8px}.tape:before{content:'';width:10px;height:10px;border-radius:50%;background:var(--red)}
+#introCut{position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .22s}#introCut.on{opacity:1}
+#introLanes{position:absolute;left:50%;top:0;height:100%;width:min(390px,44vw);transform:translateX(-50%)}
+.tale{position:absolute;inset:auto 0 0;padding:clamp(70px,16vh,150px) clamp(18px,3vw,48px) calc(clamp(16px,3.4vh,34px) + var(--safeB));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:end;background:linear-gradient(#26305e00,#26305ed9 56%,#26305e 78%);color:#fff}
+/* The picture sits a little higher, so the players stay clear of the text. */
+body[data-screen=intro] #world,body[data-screen=intro] #pops{transform:translateY(-8vh)}
+.tale h2{font:400 clamp(34px,4.6vw,68px)/1 Titan,sans-serif;color:var(--cream);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+.tale .what p{font-size:clamp(16px,1.35vw,21px);font-weight:600;line-height:1.3;max-width:58ch;margin-top:4px}.tale .tags{justify-content:flex-start;margin-top:8px}
+.tale .go{font-size:clamp(22px,2vw,30px);padding:14px 40px;grid-column:2;grid-row:1}
+#introSteps{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+#introSteps li{background:#fffdf6;color:var(--ink);border-radius:14px;padding:9px 14px 8px;font-size:15px;line-height:1.25;opacity:.72;transition:opacity .25s}#introSteps b{display:block;font-size:17px}#introSteps li.on{opacity:1;box-shadow:inset 0 0 0 3px var(--sun)}
+@media(max-height:560px),(max-width:760px){.tale{padding-top:56px;gap:8px 16px;padding-bottom:calc(12px + var(--safeB))}.tale h2{font-size:clamp(28px,6vw,40px)}.tale .what p{display:none}.tale .go{padding:10px 26px}#introSteps li{display:none;font-size:14px;padding:6px 12px}#introSteps li.on{display:block}#introSteps b{display:inline;margin-right:8px;font-size:15px}}
 /* Lobby */
 #lobby header{right:min(392px,32vw);max-width:760px}
 #lobby header img{width:62px;height:62px;border-radius:50%;background:var(--paper);border:4px solid var(--sun)}
@@ -111,7 +124,7 @@ body[data-screen=map] #pins{display:block}
 #keys b{color:var(--sun);margin-left:12px}#keys b:first-child{margin-left:0}
 #keys{background:#26305ed9;color:#fff;border-radius:10px;padding:3px 12px;font-size:14px;font-weight:600}#keys:empty{display:none}
 #pops{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;display:none}
-body[data-screen=match] #pops,body.mirror #pops{display:block}
+body[data-screen=intro] #pops,body[data-screen=match] #pops,body.mirror #pops{display:block}
 .pop{position:absolute;font:400 clamp(20px,2.4vw,34px)/1 Titan,sans-serif;white-space:nowrap;-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill;animation:rise 1s ease-out forwards}
 @keyframes rise{0%{transform:translate(-50%,-20%) scale(.4);opacity:0}18%{transform:translate(-50%,-60%) scale(1.12);opacity:1}100%{transform:translate(-50%,-190%) scale(1);opacity:0}}
 .banner{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(54px,11vw,150px);line-height:1;color:#fff;-webkit-text-stroke:.16em var(--c);paint-order:stroke fill;animation:slam 1.35s cubic-bezier(.2,1.3,.4,1) forwards}
@@ -181,7 +194,7 @@ body.solo #padBody{max-width:none}
 @media(max-width:860px),(max-aspect-ratio:1/1){
  .pin{display:none}.pin.on{display:flex;padding:0;gap:0;font-size:0;background:none;box-shadow:none}.pin img{width:36px;height:36px;border-width:3px}.pin.on img{width:56px;height:56px;background:#ffe9a8}
  #map header{right:16px;flex-wrap:wrap}#map header h2{flex:1}.chips{order:5}.chips button{padding:4px 10px;font-size:14px}
- #corner{top:auto;bottom:calc(12px + var(--safeB))}body[data-screen=map] #corner,body[data-screen=lobby] #corner,body[data-screen=podium] #corner{display:none}body[data-screen=match] #corner{bottom:auto;top:calc(62px + var(--safeT))}
+ #corner{top:auto;bottom:calc(12px + var(--safeB))}body[data-screen=map] #corner,body[data-screen=lobby] #corner,body[data-screen=podium] #corner{display:none}body[data-screen=match] #corner{bottom:auto;top:calc(62px + var(--safeT))}body[data-screen=intro] #corner{bottom:auto;top:calc(14px + var(--safeT))}
  #peek{display:none}body[data-screen=lobby] #toast{left:50%}
  #strip{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 11vw calc(20px + var(--safeB));scrollbar-width:none;touch-action:pan-x}
  #strip::-webkit-scrollbar{display:none}
@@ -329,7 +342,7 @@ body.solo.race #match footer,body.mirror.race #match footer{bottom:auto;top:calc
 body.solo.race #plan,body.mirror.race #plan{width:120px!important;right:8px;top:calc(60px + var(--safeT))}
 body.solo.race #arm,body.mirror.race #arm{top:calc(150px + var(--safeT));bottom:auto;font-size:14px;padding:8px 12px}
 @media(max-width:760px){.lane{--u:11px}.rank{height:22px;min-width:0;font-size:12px}.rank span{display:none}body:has(#race:not([hidden])) #plan{width:120px}}
-@media(max-height:560px) and (min-aspect-ratio:1/1){body.race #moves{width:min(36vw,66vh)}body.race #fire{width:min(17vw,34vh);height:auto}body.race #dial{top:66%;width:30vh}body.race #padInfo{display:none}body.solo .lane .boost,body.mirror .lane .boost{bottom:calc(20px + var(--safeB))}body:has(#race:not([hidden])) #plan{left:auto;width:120px}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){body.race #moves{width:min(36vw,66vh)}body.race #fire{width:min(17vw,34vh);height:auto}body.race #dial{top:66%;width:30vh}body.race #padInfo{display:none}body.solo .lane .boost,body.mirror .lane .boost{bottom:calc(20px + var(--safeB))}body:has(#race:not([hidden])) #plan{left:auto;right:calc(16px + var(--safeR,0px));width:120px}}
 @media(max-aspect-ratio:1/1){body.solo.race #plan{width:100px!important;top:calc(114px + var(--safeT))!important}body.solo.race #arm{top:calc(92px + var(--safeT));font-size:12.5px;padding:7px 10px;white-space:nowrap}body.solo.race #drill{top:calc(204px + var(--safeT));bottom:auto;gap:4px}body.solo.race #drill>*{font-size:12px;padding:2px 8px}body.solo .lane .note{top:34%}}
 
 /* Golf Target: one panel per golfer on this screen */

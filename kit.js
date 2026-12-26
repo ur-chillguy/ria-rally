@@ -17,7 +17,17 @@ function prism(){
  g.setAttribute('position',new T.Float32BufferAttribute([a,b,f,a,f,e,c,d,e,c,e,f,d,a,e,b,c,f,a,d,c,a,c,b].flat(),3))
  return flat(g)
 }
+// A side profile, front towards +x, given depth. The upper edge can be drawn in, like sloped armour.
+function armour(p,narrow=1){
+ const w=y=>.5*(y>0?1-(1-narrow)*y*2:1),f=p.map(([x,y])=>[x,y,w(y)]),b=p.map(([x,y])=>[x,y,-w(y)]),t=[]
+ for(let i=1;i<p.length-1;i++)t.push(f[0],f[i],f[i+1],b[0],b[i+1],b[i])
+ for(let i=0;i<p.length;i++){const j=(i+1)%p.length;t.push(f[j],f[i],b[i],f[j],b[i],b[j])}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.flat(),3));return flat(g)
+}
 const shapes={
+ hull:raw(armour([[-.5,0],[-.4,-.5],[.34,-.5],[.5,-.1],[.2,.5],[-.44,.5]],.76)),
+ turret:raw(armour([[-.5,-.1],[-.42,-.5],[.36,-.5],[.5,-.16],[.16,.5],[-.34,.5]],.68)),
+ belt:raw(armour([[-.5,.12],[-.36,-.5],[.36,-.5],[.5,.12],[.43,.42],[.36,.5],[-.36,.5],[-.43,.42]])),
  box:raw(new T.BoxGeometry()),
  ball:raw(new T.SphereGeometry(.5,14,10)),
  dome:raw(new T.SphereGeometry(.5,16,7,0,7,0,Math.PI/2)),

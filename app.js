@@ -79,10 +79,10 @@ const motionGames=[0,11,8,15,12,13,14,7,6,9,10,1,2,3]
 // Which tune and which surroundings belong to what is on screen. Checked every frame, so changing game or map in the room is enough.
 const around={kawah:'kawah',pantai:'pantai',dermaga:'pantai',kota:'kota',stadion:'stadion',pasar:'pasar',sirkuit:'kota',hutan:'hutan',teluk:'danau'},own3d={3:'langit',5:'dapur',7:'pantai',8:'stadion',9:'stadion',12:'malam',13:'malam',14:'hutan',15:'danau'}
 function soundscape(){
- const s=state,on=screen==='match'
+ const s=screen==='intro'?reel?.now.s:state,on=screen==='match'||screen==='intro'
  if(on){
   music(tuneOf[game]);ambience(game===16?null:own3d[game]||around[game<2&&s?.map||place3d(game)]||null,.6)
-  const last=s&&s.t>0&&!s.practice&&(game===1?crew(s).some(i=>s.p[i].lap>=s.laps&&!s.p[i].done):game!==14&&s.left<10);hurry(last?1.1:1)
+  const last=s&&s.t>0&&!s.practice&&screen==='match'&&(game===1?crew(s).some(i=>s.p[i].lap>=s.laps&&!s.p[i].done):game!==14&&s.left<10);hurry(last?1.1:1)
  }
  else if(screen==='podium'){music('podium');ambience('stadion',.5)}
  else if(screen==='pad'){music(null);ambience(null)}
@@ -127,7 +127,7 @@ let going
 function choose(g){
  if(zoom!=null)return
  sound('pick');game=g;zoom=g;clearTimeout(going);$('pins').style.display='none'
- going=setTimeout(()=>{$('pins').style.display='';openLobby();zoom=null},matchMedia('(prefers-reduced-motion:reduce)').matches?0:620)
+ openReel(g);going=setTimeout(openIntro,matchMedia('(prefers-reduced-motion:reduce)').matches?0:620)
 }
 function placePins(now){
  if(screen!=='map'||zoom!=null)return
@@ -137,6 +137,40 @@ function placePins(now){
   if(oy<ox){const d=oy/2*(p.y<q.y?-1:1);p.y+=d;q.y-=d}else{const d=ox/2*(p.x<q.x?-1:1);p.x+=d;q.x-=d}
  }
  for(const p of list){const x=Math.max(p.w/2+8,Math.min(innerWidth-p.w/2-8,p.x)),y=Math.max(small?90:84,Math.min(innerHeight-(small?250:120),p.y));p.b.style.transform='translate('+(x-p.w/2).toFixed(1)+'px,'+(y-p.h/2).toFixed(1)+'px)'}
+}
+/* ---------- Gameplay clip before the room: the real game, played by CPUs ---------- */
+// Per game: players, seconds of play skipped so a clip opens on the action, seconds shown, and whether the camera stays with one player.
+const reels={0:[4,8,14,1],1:[6,14,14,1],2:[6,4,14],3:[4,13,20],4:[4,4,11],5:[4,24,15],6:[4,6,15],7:[2,3,14],8:[2,3,14],9:[4,6,15],10:[2,2,14],11:[4,4,14],12:[3,8,14],13:[2,3,13],14:[3,2,16,1],15:[3,5,15],16:[4,0,45]}
+let reel=null,introAt=0
+function clip(g,n){
+ const [size,,,close]=reels[g],all=g===0?stages:g===1?circuits:g===14?fields:null,first=g===14?fieldOf():place3d(g),map=all?all[(all.indexOf(first)+n)%all.length]:first
+ const people=cpu.slice(0,size).map(p=>({...p,deck:randomDeck()})),s=start(g,people,{chill:!!chill[g],map,opt:g===3?{land:'',all:false,duo:false}:optOf(g)})
+ return {g,n,s,map,close,hero:0,ran:0}
+}
+// Plays the opening unseen, a little per frame, so nothing stutters.
+function warm(c,ms){const end=performance.now()+ms,skip=reels[c.g][1];while(c.ran<skip&&performance.now()<end){if(c.s.left<=0){Object.assign(c,clip(c.g,c.n));return}step(c.s,1/60,{});c.ran+=1/60}return c.ran>=skip}
+function lead(c){const l=c.s.p;if(c.g===0){const near=p=>Math.min(...l.filter(q=>q!==p&&q.st!=='ko').map(q=>Math.hypot(p.x-q.x,p.z-q.z)+Math.abs(p.y-q.y)*3)),up=l.filter(p=>p.st!=='ko'&&p.st!=='out');return (up.length?up:l).reduce((a,p)=>near(p)<near(a)?p:a).i}return c.g===1?(l.find(p=>p.pos===3)||l[0]).i:0}
+function openReel(g){reel={g,now:clip(g,0),next:null,shown:0,cut:0}}
+function openIntro(){
+ const g=game,list=touch&&guides[g].touch||guides[g].motion;state=null;playing=ended=false;$('pins').style.display='';zoom=null;introAt=0
+ $('introName').textContent=games[g][0];$('introDesc').textContent=games[g][1];$('introTags').innerHTML=tags(g);$('introSteps').innerHTML=list.slice(0,4).map(k=>'<li><b>'+k[0]+'</b>'+k[1]+'</li>').join('');$('introLanes').hidden=g!==16;$('introCut').className='on'
+ show('intro');$('introGo').focus({preventScroll:true})
+}
+function closeIntro(){reel=null;songStop()}
+$('introGo').onclick=()=>{sound('pick');closeIntro();openLobby()};$('introBack').onclick=()=>{sound('tap');closeIntro();openMap()}
+function playReel(now,dt){
+ const q=reel,c=q.now,s=c.s;if(!q.on){if(!warm(c,14))return;q.on=true;c.hero=lead(c);$('introCut').className=''}
+ for(let d=Math.min(.1,dt);d>0&&s.left>0;d-=1/60)step(s,Math.min(d,1/60),{})
+ q.shown+=dt;const long=reels[c.g][2]
+ if(c.g===0&&(s.p[c.hero].st==='ko'||s.p[c.hero].st==='out')){if((c.lost=(c.lost||0)+dt)>1.2){c.hero=lead(c);c.lost=0}}
+ if(!q.next&&q.shown>long*.4)q.next=clip(c.g,c.n+1);const ready=q.next&&warm(q.next,3)
+ if(!q.cut&&(ready&&q.shown>long||s.left<=0)){q.cut=now;$('introCut').className='on'}
+ if(q.cut&&now-q.cut>240&&ready){q.now=q.next;q.next=null;q.shown=q.cut=0;q.now.hero=lead(q.now);$('introCut').className=''}
+ // The tips take turns.
+ const l=$('introSteps').children,i=Math.floor((introAt+=dt)/3.2)%Math.max(1,l.length);for(let j=0;j<l.length;j++)if(l[j].classList.contains('on')!==(i===j))l[j].classList.toggle('on',i===j)
+ const id='reel'+q.now.n,shown=q.now
+ draw({mode:'match',venue:fixed(shown.g)?venue[shown.g]:shown.map||venue[shown.g],g:shown.g,state:shown.s,viewer:shown.hero,round:id,own:!!shown.close},now)
+ if(shown.g===16){beatSound(shown.s,id);const e=$('introLanes');board2d(e,shown.s,shown.s.p[0],songTime(shown.s,now,id),{color:colors[0],name:shown.s.p[0].name})}
 }
 /* ---------- Room ---------- */
 let art=[],code='',net,online=false,address='',guest=false,guideTab=touch?0:null
@@ -551,6 +585,7 @@ setInterval(()=>{
 /* ---------- Keyboard ---------- */
 addEventListener('keydown',e=>{
  if(modal.open)return
+ if(e.code==='Escape'&&screen==='intro'){e.preventDefault();$('introBack').click();return}
  if(e.code==='Escape'&&screen==='match'){e.preventDefault();pause();return}
  if(screen==='map'&&!narrow()&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.code)){const l=visible(),i=l.indexOf(picked),n=l[(i+(e.code==='ArrowRight'||e.code==='ArrowDown'?1:-1)+l.length)%l.length];pins[n].focus();e.preventDefault();return}
  if(!playing||ended||guest)return
@@ -954,9 +989,9 @@ function beatFrame(s,now){
  if($('lanes').hidden===mineOn)$('lanes').hidden=!mineOn
  if(mineOn){const p=s.p[guest?seat:s.p.findIndex(p=>p.id==='host')];if(p)board2d($('lanes'),s,p,t,{color:colors[p.i],name:clean(p.name),touch:true})}
 }
-function beatSound(s){
+function beatSound(s,id=round){
  const k=s.song,file=k<0?mySong.song:null,own=s.p.filter(p=>!p.bot),lost=own.length===1&&own[0].g===3&&s.t-own[0].ga<.5
- songPlay(round+'/'+k+(s.t<0?'':s.practice&&s.t<1?'r':''),file||arrange(k),s.t,{sound:songs[k]?.v,duck:lost,buffer:file?.buffer,lead0:file?.charts?file.lead0+file.shift/1000:LEAD})
+ songPlay(id+'/'+k+(s.t<0?'':s.practice&&s.t<1?'r':''),file||arrange(k),s.t,{sound:songs[k]?.v,duck:lost,buffer:file?.buffer,lead0:file?.charts?file.lead0+file.shift/1000:LEAD})
 }
 function beatFeel(s,i){
  const f=feel;if(f.ev==null||s.evn<f.ev){f.ev=s.evn;return}
@@ -1044,14 +1079,15 @@ function loop(now){
   if(state.t<0){if(game===1){revUp(state,dt,inputs());spend(mine);spend(second);for(const r of remote.values())spend(r.once)}state.t+=dt}
   else if(dt>0){const u=inputs();while(dt>0){const d=Math.min(dt,1/60);step(state,d,u);for(const k in u){const v=u[k];v.swing=null;v.jump=v.goLeft=v.goRight=v.tap=v.s1=v.s2=v.swap=v.dash=false;v.aim=0;v.hits=null}dt-=d;if(state.left<=0)break}spend(mine);spend(second);for(const r of remote.values())spend(r.once);if(state.left<=0)finish()}
  }
- stamp=now
- engines(playing&&!ended&&!paused&&game===1&&screen==='match'&&state?.g===1?state.p.map((p,i)=>({id:'k'+i,me:!p.bot&&crew(state).includes(i),x:p.x,y:p.y,z:p.z,v:state.t<0?(p.rev||0)*22:Math.abs(p.v),lv:p.lv,air:!p.gr,slide:!!p.sd,boost:p.res>0||p.lv>0})):[])
+ const reelDt=Math.max(0,Math.min(.2,(now-stamp)/1000)),clipRace=screen==='intro'&&reel?.on&&game===1?reel.now:null,race=clipRace?clipRace.s:playing&&!ended&&!paused&&game===1&&screen==='match'&&state?.g===1?state:null;stamp=now
+ engines(race?race.p.map((p,i)=>({id:'k'+i,me:clipRace?i===clipRace.hero:!p.bot&&crew(race).includes(i),x:p.x,y:p.y,z:p.z,v:race.t<0?(p.rev||0)*22:Math.abs(p.v),lv:p.lv,air:!p.gr,slide:!!p.sd,boost:p.res>0||p.lv>0})):[])
  soundscape()
- if(playing&&!ended&&!paused&&game===16&&screen==='match')beatSound(state);else songStop()
+ if(playing&&!ended&&!paused&&game===16&&screen==='match')beatSound(state);else if(!(screen==='intro'&&reel?.on&&game===16))songStop()
  if(screen==='match'&&state){draw({mode:'match',venue:place3d(game),g:game,state,viewer:view(),round,shift:game===16?beatShift():0},now);if(game===16)beatFrame(state,now);if(now-lastHud>50){lastHud=now;hud(state)}if(game===14)golfBars(state)}
+ else if(screen==='intro'&&reel)playReel(now,reelDt)
  else if(screen==='podium')draw({mode:'podium',venue:place3d(game),g:game,state,rank},now)
  else if(screen==='lobby')draw({mode:'lobby',venue:place3d(game),g:game,people:line(),slots,team:isTeam(game)||duo(game),hop},now)
- else{draw({mode:'home',people:line().filter(p=>!p.bot).slice(0,4).concat(cpu.slice(0,2)),spot:screen==='map'?(zoom??(narrow()?picked:'map')):null},now);placePins(now)}
+ else{if(zoom!=null&&reel)warm(reel.now,6);draw({mode:'home',people:line().filter(p=>!p.bot).slice(0,4).concat(cpu.slice(0,2)),spot:screen==='map'?(zoom??(narrow()?picked:'map')):null},now);placePins(now)}
 }
 setInterval(()=>{if(fresh(game)&&motion.ready){const p=state?.p?.[guest?seat:state.p.findIndex(p=>p.id==='host')],on=playing&&p&&state.g===game;if(game===12){$('dial').style.setProperty('--px',motion.aim[0].toFixed(2));$('dial').style.setProperty('--py',motion.aim[1].toFixed(2))}if(performance.now()-lastDial>900){$('dialText').textContent=on&&game===3&&p.ang!=null?Math.round(p.ang)+'°':'';$('dialSub').textContent={2:'Ayun buat terjang',3:on?'':'Miringkan buat sudut',6:'Ayun buat nendang',9:'Ayun buat nembak',12:''}[game]}}else if(motion.armed){$('ringFill').style.setProperty('--m',motion.meter.toFixed(2));if(performance.now()-lastDial>1300&&motion.ready&&$('dialText').textContent){$('dialText').textContent='';$('dialSub').textContent=game===11?'Lari '+Math.round(motion.run*100)+'%':playing?'':'Coba ayun. Karaktermu di layar ikut loncat.'}else if(motion.ready&&game===11&&!$('dialText').textContent)$('dialSub').textContent='Lari '+Math.round(motion.run*100)+'%'}},50)
 /* ---------- Corner tools and boot ---------- */

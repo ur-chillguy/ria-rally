@@ -12,7 +12,10 @@ function wake(){
  if(ctx){if(ctx.state==='suspended')ctx.resume();return}
  const A=window.AudioContext||window.webkitAudioContext;if(!A)return
  ctx=new A;master=ctx.createGain();master.gain.value=on?.8:0
- const limit=ctx.createDynamicsCompressor();limit.threshold.value=-10;limit.ratio.value=6;limit.attack.value=.003;limit.release.value=.16;master.connect(limit).connect(ctx.destination)
+ const limit=ctx.createDynamicsCompressor();limit.threshold.value=-10;limit.ratio.value=6;limit.attack.value=.003;limit.release.value=.16;master.connect(limit)
+ // Short bangs slip past the limiter. Up to 0.7 nothing changes; above that they bend towards 1 instead of crackling.
+ const soft=ctx.createWaveShaper(),bend=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);bend[i]=Math.sign(x)*(a<.7?a:.7+.29*Math.tanh((a-.7)/.29))}
+ soft.curve=bend;const down=ctx.createGain();down.gain.value=.25;limit.connect(down).connect(soft).connect(ctx.destination)
  const bus=v=>{const g=ctx.createGain();g.gain.value=v;g.connect(master);return g}
  musicBus=bus(.42);fxBus=bus(.75);airBus=bus(1.3);out=fxBus
  noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
