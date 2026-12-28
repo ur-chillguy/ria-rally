@@ -188,15 +188,18 @@ const kit={
  kick(at,v,out){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,at);o.frequency.exponentialRampToValueAtTime(44,at+.13);g.gain.setValueAtTime(.85*v,at);g.gain.exponentialRampToValueAtTime(.0006,at+.24);o.connect(g).connect(out);o.start(at);o.stop(at+.26)},
  snare(at,v,out){noise(at,.16,.42*v,1900,.7,'bandpass',out);voice('triangle',190,at,.1,.24*v,out)},hat(at,v,out){noise(at,.04,.16*v,8200,.7,'highpass',out)},open(at,v,out){noise(at,.12,.17*v,7600,.7,'highpass',out)},
 }
-export const songStop=()=>{if(!band)return;const b=band;band=null;try{b.out.gain.setTargetAtTime(0,ctx.currentTime,.05);}catch{}}
+export const songStop=()=>{if(!band)return;const b=band;band=null;try{b.out.gain.setTargetAtTime(0,ctx.currentTime,.05);b.src?.stop(ctx.currentTime+.4)}catch{}}
 // t is the match clock. Called every frame; books whatever sounds in the next quarter second.
-export function songPlay(id,arr,t,{sound='saw',duck=false}={}){
+export const decode=async b=>ctx?ctx.decodeAudioData(b):null
+export function songPlay(id,arr,t,{sound='saw',duck=false,tape=null,from0=0}={}){
  if(!ctx||!on||ctx.state!=='running'){return}
  const late=Math.min(.25,(ctx.outputLatency||0)+(ctx.baseLatency||0)),want=ctx.currentTime-t-late
  if(!band||band.id!==id||Math.abs(want-band.off)>.09){
   songStop();const out=ctx.createGain(),tune=ctx.createGain();out.gain.value=.62;tune.connect(out);out.connect(master);band={id,off:want,out,tune,i:{}};const from=t+.02
   for(const k of ['lead','bass','pads','drums']){let i=0;while(i<arr[k].length&&arr[k][i].t<from)i++;band.i[k]=i}
  }
+ // A recording runs by itself; it is only started again when the match clock jumps.
+ if(tape){if(!band.src){const s=band.src=ctx.createBufferSource(),at=ctx.currentTime+.03;s.buffer=tape;s.connect(band.tune);if(band.off+from0>at)s.start(band.off+from0);else s.start(at,Math.min(tape.duration,at-band.off-from0))}band.tune.gain.setTargetAtTime(duck?.55:1.1,ctx.currentTime,.03);return}
  // Follow slow drift between the two clocks.
  band.off+=(want-band.off)*.02
  band.tune.gain.setTargetAtTime(duck?.22:1,ctx.currentTime,.03)

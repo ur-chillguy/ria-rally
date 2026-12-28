@@ -25,6 +25,11 @@ const warA='a4:1 c5:.5 d5 e5:2 d5:1 b4:.5 d5 g5:2 g5:.5 e5 d5 e5 b4:2 c5:.5 b4 a
 const lonceng='e5:1 e5 e5:2 e5:1 e5 e5:2 e5:1 g5 c5:1.5 d5:.5 e5:4 f5:1 f5 f5:1.5 f5:.5 f5:1 e5 e5 e5:.5 e5 e5:1 d5 d5 e5 d5:2 g5:2 e5:1 e5 e5:2 e5:1 e5 e5:2 e5:1 g5 c5:1.5 d5:.5 e5:4 f5:1 f5 f5:1.5 f5:.5 f5:1 e5 e5 e5:.5 e5 g5:1 g5 f5 d5 c5:4',hias='g5:1.5 f5:.5 e5:1 d5 c5 d5 e5 c5 d5:.5 e5 f5 d5 e5:1.5 d5:.5 c5:1 b4 c5:2 g5:1.5 f5:.5 e5:1 d5 c5 d5 e5 c5 d5:.5 e5 f5 d5 e5:1.5 d5:.5 c5:1 b4 c5:2 d5:1.5 e5:.5 f5:1 d5 e5:1.5 f5:.5 g5:1 d5 e5:.5 f#5 g5:1 a5:.5 b5 c6:1 b5 a5 g5:2 g5:1.5 f5:.5 e5:1 d5 c5 d5 e5 c5 a5:.5 a5 a5 a5 g5:1.5 f5:.5 e5:1 d5 c5:2',dunia='c6:1 b5:.75 a5:.25 g5:1.5 f5:.5 e5:1 d5 c5:1.5 g5:.5 a5:1.5 a5:.5 b5:1.5 b5:.5 c6:1.5 c6:.5 c6 b5 a5 g5 g5:.75 f5:.25 e5:.5 c6 c6 b5 a5 g5 g5:.75 f5:.25 e5:.5 e5 e5 e5 e5 e5:.25 f5 g5:1.5 f5:.25 e5 d5:.5 d5 d5 d5:.25 e5 f5:1.5 e5:.25 d5 c5:.5 c6:1 a5:.5 g5:.75 f5:.25 e5:.5 f5 e5:1 d5 c5:4'
 const moz='e5:1 f5:.5 e5 e5:1 f5:.5 e5 e5:1 c6 r c6:.5 b5 a5:1 a5:.5 g5 f5:1 f5:.5 e5 d5:1 d5 r e5:.5 d5 d5:1 e5:.5 d5 d5:1 e5:.5 d5 d5:1 b5 r b5:.5 a5 g#5:1 g#5:.5 f5 e5:1 e5:.5 d5 c5:1 c5 r c6:.5 b5 b5:1 d6 g#5 b5 a5 e5 r c6:.5 b5 b5:1 d6 g#5 b5 a5 c6:.5 b5 a5 g5 f5 e5 f5:1 d5 e5 g#4 a4:2 r:1 f5:.5 e5',mozEnd='e5:1 f5:.5 e5 e5:1 f5:.5 e5 e5:1 c6 r c6:.5 b5 a5:1 a5:.5 g5 f5:1 f5:.5 e5 d5:1 d5 r e5:.5 d5 d5:1 e5:.5 d5 d5:1 e5:.5 d5 d5:1 b5 r b5:.5 a5 g#5:1 g#5:.5 f5 e5:1 e5:.5 d5 c5:1 c5 r c6:.5 b5 b5:1 d6 g#5 b5 a5 e5 r c6:.5 b5 b5:1 d6 g#5 b5 a5 c6:.5 b5 a5 g5 f5 e5 f5:1 d5 e5 g#4 a4:1 a4 r:1 g5:.5 b5',malam='c6:1 r:.5 g5 c6:1 r:.5 g5 c6 g5 c6 e6 g6:1 r f6 r:.5 d6 f6:1 r:.5 d6 f6 d6 b5 d6 g5:1 r'
 const nikah='g4:1 c5:.75 c5:.25 c5:2 g4:1 d5:.75 b4:.25 c5:2 g4:1 c5:.75 f5:.25 f5:1 e5:.75 d5:.25 c5:1 b4:.75 c5:.25 d5:2 g4:1 c5:.75 c5:.25 c5:2 g4:1 d5:.75 b4:.25 c5:2 g4:1 c5:.75 e5:.25 g5:1 e5:.75 c5:.25 a4:1 d5:.75 b4:.25 c5:2',nikahB='e5:.5 g5 a5 g5 e5:1 c5 d5:.5 e5 d5 b4 g4:1 b4 c5:.5 e5 f5 e5 c5:1 a4 b4:.5 c5 d5 e5 d5:2 e5:.5 g5 a5 c6 b5:1 g5 a5:.5 g5 e5 d5 e5:2 f5:.5 a5 g5 f5 e5 g5 c6:1 b5:.5 a5 g5 b5 c6:2'
+// The hidden one, ours from the first note: a music box in the snow, then a sleigh with no brakes.
+const salA='e5:1 g5:.5 c6 b5:1 g5 a5:1 c6:.5 a5 g5:2 f5:1 a5:.5 g5 f5:1 c5 d5:1 e5:.5 d5 g5:2'
+const salB='c5:.5 e5 g5 e5 c6:1 g5 b5:.5 a5 g5 d5 g5:1 b4 a4:.5 c5 e5 c5 a5:1 e5 f5:.5 e5 f5 a5 g5:1 f5 e5:.5 g5 c6 g5 e6:1 c6 d6:.5 c6 b5 g5 d5:1 g5 a5:.5 g5 f5 a5 c6:1 a5 g5:.5 a5 b5 d6 g5:2'
+const salC='c6:1.5 a5:.5 f5:1 a5 b5:1.5 g5:.5 d5:1 g5 g5:.5 b5 e6 b5 g5:1 e5 a5:.5 b5 c6 e6 a5:2 d6:1 c6:.5 a5 f5:1 a5 b5:.5 c6 d6 b5 g5:1 b5 c6:.5 g5 e5 g5 c6 e6 d6 b5 c6:3 r:1'
+const salD='a5:.5 e5 c5 e5 a5 b5 c6 a5 g5 e5 b4 e5 g5 a5 b5 g5 f5 c5 a4 c5 f5 g5 a5 f5 e5 c5 g4 c5 e5 g5 c6:1 d5:.5 f5 a5 d6 c6:1 a5 c5:.5 e5 a5 c6 b5:1 a5 a5:.5 c6 f6 c6 a5 g5 f5 a5 g5 b5 d6 b5 g6:2'
 export const songs=[
  {n:'Pasar Malam 1999',by:'Lagu asli Ramein!',bpm:148,meter:4,v:'saw',lead:seq(pasA)+' '+pasA+' '+pasB+' '+pasB+' '+pasC+' '+pasC+' '+pasB+' '+pasC,ch:[...'Am F C G Am F C G Am F C G Am F C G Am F C G Am F C G Am F C G Am F C G'.split(' ')],beat:'dance'},
  {n:'Canon Ngebut',by:'Pachelbel, aransemen Ramein!',bpm:104,meter:4,v:'saw',lead:[can1,can2,can3,can3,can2,can3,can1].join(' '),ch:'D A Bm F#m G D G A',half:true,beat:'rock'},
@@ -36,7 +41,19 @@ export const songs=[
  {n:'Natal di Warnet',by:'Jingle Bells dan kawan-kawan, aransemen Ramein!',bpm:164,meter:4,v:'bell',parts:[[lonceng,0],[hias,0],[dunia,0],[lonceng,2]],ch:'C C C C F C G G C C C C F C G C C C G C C C G C G C G G C C F C C C G C C C G G C C D D D D G D A A D D D D G D A D',beat:'dance'},
  {n:'Mozart Ngegas',by:'Simfoni 40 dan Serenade, aransemen Ramein!',bpm:142,meter:4,v:'saw',pick:1,parts:[['f5:.5 e5',0],[mozEnd,0],[malam,0],[malam.replace(/g5:1 r$/,'g5:1 f5:.5 e5'),0],[moz.replace(/ r:1 f5:.5 e5$/,' r:2'),0]],ch:'Am Am F Dm Dm E E Am E Am E Am Dm Am C C G G C C G G Am Am F Dm Dm E E Am E Am E Am Dm Am',beat:'rock'},
  {n:'Pesta Kawinan',by:'Wagner, aransemen Ramein!',bpm:122,meter:4,v:'pluck',parts:[[nikah,0],[nikahB,0],[nikah,12],[nikahB,0],[nikah,0]],ch:'C C G C C F C G C C G C C C Dm C C C G G Am F G G C G Am C F C G C C C G C C F C G C C G C C C Dm C C C G G Am F G G C G Am C F C G C C C G C C F C G C C G C C C Dm C',half:true,beat:'dance'},
+ {n:'Salju di Pasar Malam',by:'Lagu rahasia, asli Ramein!',secret:true,bpm:176,meter:4,v:'bell',calm:16,tempo:[[0,96],[16,176]],parts:[[salA,0],[salB,0],[salB,0],[salC,0],[salD,0],[salB,0],[salC,2],[salC,2]],ch:'C F F G C G Am F C G F G C G Am F C G F G F G Em Am Dm G C C Am Em F C Dm Am F G C G Am F C G F G G A F#m Bm Em A D D G A F#m Bm Em A D D',beat:'dance'},
 ]
+// Secret songs stay at the end of the list, out of sight until they are found.
+export const openSongs=songs.filter(s=>!s.secret).length
+// A song that only exists on this computer takes the hidden song's place: ready-made notes, and a recording for sound.
+export const addSong=S=>{songs[openSongs]={...S,secret:true,local:true};delete built[openSongs];for(const id in charts)if(id.startsWith(openSongs+'/'))delete charts[id]}
+const none={lead:[],bass:[],pads:[],drums:[],beats:[{t:0,bar:true}],length:60}
+// Seven lanes folded into four for phones and small keyboards.
+function fold(notes){
+ const to=[0,0,1,1,2,2,3],free=[-9,-9,-9,-9],out=[]
+ for(const [t,l,d] of notes){let k=l===3?free[1]<=free[2]?1:2:to[l];if(t<free[k]+.05){const alt=[k-1,k+1].find(q=>q>=0&&q<4&&t>=free[q]+.05);if(alt==null||out.some(n=>n[0]===t))continue;k=alt}out.push([t,k,d]);free[k]=t+d}
+ return out
+}
 const list=v=>typeof v==='string'?v.split(' '):v
 // Beats to seconds, with tempo changes. Every song starts LEAD seconds in.
 function clockOf(S){
@@ -47,6 +64,8 @@ const built=[]
 // The whole arrangement: lead, chords, bass and drums as timed events.
 export function arrange(k){
  if(built[k])return built[k]
+ if(!songs[k])return none
+ if(songs[k].charts)return built[k]={...none,beats:songs[k].beats,length:songs[k].length}
  const S=songs[k],at=clockOf(S),tune=S.parts?S.parts.flatMap(([t,s])=>read(t,s)):read(S.lead),lead=[],bass=[],pads=[],drums=[],beats=[]
  let b=0;for(const [m,d] of tune){if(m!=null)lead.push({t:at(b),d:at(b+d)-at(b),m,b,l:d});b+=d}
  const total=b,off=S.pick||0,ch=list(S.ch),bar=S.half?2:S.meter;let c=0
@@ -54,6 +73,7 @@ export function arrange(k){
  for(let q=0;q<total;q+=.5){
   const p=((q-off)%S.meter+S.meter)%S.meter,t=at(q),whole=q%1===0;if(whole)beats.push({t,bar:p===0})
   if(q<off)continue
+  if(q<S.calm){if(whole)drums.push({t,k:'hat',v:p?.3:.6});continue}
   if(S.beat==='dance'){if(whole)drums.push({t,k:'kick'});else drums.push({t,k:'open'});if(p===1||p===3)drums.push({t,k:'snare'})}
   else if(S.beat==='rock'){drums.push({t,k:'hat'});if(p===0||p===2||p===2.5)drums.push({t,k:'kick'});if(p===1||p===3)drums.push({t,k:'snare'})}
   else if(S.beat==='waltz'){if(p===0)drums.push({t,k:'kick'});else if(whole)drums.push({t,k:'snare',v:.55});drums.push({t,k:'hat'})}
@@ -82,7 +102,7 @@ export function charter(src,lv,keys){
 }
 const charts={}
 export const infoOf=k=>songs[k]||songs[0]
-export const chartOf=(k,lv,keys)=>{const id=k+'/'+lv+'/'+keys;return charts[id]??=charter(arrange(k),lv,keys)}
+export const chartOf=(k,lv,keys)=>{if(!songs[k])return [];const id=k+'/'+lv+'/'+keys,own=songs[k].charts?.[lv];return charts[id]??=own?keys===7?own:fold(own):charter(arrange(k),lv,keys)}
 export const lengthOf=k=>arrange(k)?.length||60
 // What is on screen: [index, time, lane, length].
 export function upcoming(s,keys,ahead=2.6){

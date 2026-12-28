@@ -1,6 +1,7 @@
 // Full body fight animation. Every pose is a list of joint angles in degrees, blended between key frames and laid over the idle clip.
 // Time in attack keys: 0 start, 1 the moment of impact, 2 the end. So the drawing always meets the rules in battle.js.
 import * as T from 'three'
+import {Gait} from './langkah.js'
 const D=Math.PI/180
 // y lift, fwd step, pitch/spin/roll of the whole body (pitch + falls forward, spin + turns left), hip yaw, lean + forward, turn + to the left, tilt + to the left,
 // nod, look, right arm: raise ra, cross rx, spread rs, elbow re. Left arm la lx ls le. Right leg rt raise, ro out, rk knee, rf foot. Left lt lo lk lf. g, gr grip of the weapon, h left hand weapon.
@@ -155,11 +156,10 @@ export class Rig{
 }
 // Undo of the hands' own idle placement, so grips can be given in the same space as the poses.
 const rests=new WeakMap,row=(b,i,out)=>{const o=i*16;return out.set(b[o],b[o+1],b[o+2],b[o+3],b[o+4],b[o+5],b[o+6],b[o+7],b[o+8],b[o+9],b[o+10],b[o+11],0,0,0,1)}
-// Idle and run clips blended, then the fight pose laid on top. Row major, like the clips.
-export function overlay(clips,nb,time,run,rig,weight,out){
- const stride=16*nb,read=(c,i,t)=>{const x=t*30%(c.length/stride),a=Math.floor(x)*stride,b=(a+stride)%c.length,f=x%1;return c[a+i]+(c[b+i]-c[a+i])*f}
- const r=run>.01?clips[1]:null
- for(let i=0;i<stride;i++){if(i%16>11){out[i]=i%16===15?1:0;continue}const v=read(clips[0],i,time);out[i]=r?v+(read(r,i,time*1.3)-v)*run:v}
+// Rest, walk and run by the fighter's own steps, then the fight pose laid on top. Row major, like the clips.
+const calm=new Gait(0)
+export function overlay(clips,nb,time,gait,rig,weight,out){
+ (gait||calm).bones(clips,nb,time,null,out)
  if(weight>.01)for(let b=0;b<nb;b++){
   const e=rig.bones[b].elements,o=b*16,c0=[out[o],out[o+4],out[o+8]],c1=[out[o+1],out[o+5],out[o+9]],c2=[out[o+2],out[o+6],out[o+10]],c3=[out[o+3],out[o+7],out[o+11]]
   for(let k=0;k<3;k++){const a=e[k],d=e[k+4],f=e[k+8],n0=a*c0[0]+d*c0[1]+f*c0[2],n1=a*c1[0]+d*c1[1]+f*c1[2],n2=a*c2[0]+d*c2[1]+f*c2[2],n3=a*c3[0]+d*c3[1]+f*c3[2]+e[k+12],q=o+k*4

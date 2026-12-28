@@ -6,7 +6,7 @@ import {jurus} from './futsal.js'
 import {roles,SHOT} from './ring.js'
 import {waveInfo,WAVES} from './buru.js'
 import {rides,cargo,lands,landNames} from './meriam.js'
-import {songs,levelNames,infoOf,arrange} from './irama.js'
+import {songs,openSongs,addSong,LEAD,levelNames,infoOf,arrange} from './irama.js'
 import {board2d,songTime} from './disko.js'
 import {strategy} from './medan.js'
 import {names,strokes} from './tennis.js'
@@ -28,7 +28,7 @@ import {webcam} from './kamera.js'
 import {sensor,options,setOption} from './motion.js'
 import {guides,drills,acts} from './guides.js'
 import {tuneOf} from './musik.js'
-import {play as sound,music,prepare,hurry,ambience,toggle,audible,engines,songPlay,songStop} from './sfx.js'
+import {play as sound,music,prepare,hurry,ambience,toggle,audible,engines,songPlay,songStop,decode} from './sfx.js'
 const $=s=>document.getElementById(s),body=document.body,ls={get:k=>{try{return localStorage.getItem('rally.'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('rally.'+k,v)}catch{}}}
 // On a phone the game runs in a frame that always lies sideways, see docs/layar.js.
 const layar=(()=>{try{return parent!==window&&parent.layar||null}catch{return null}})()
@@ -67,7 +67,19 @@ const duo=(g=game)=>g===3&&(state&&screen!=='lobby'?!!state.duo:war.duo&&line(3)
 const hue=(g,i)=>colors[isTeam(g)||duo(g)?i%2:i]
 /* ---------- Settings per game ---------- */
 const place={},chill={8:true},war={land:'',all:null,duo:false},beat={song:+(ls.get('song')||0)||0,level:0,speed:1}
-if(beat.song<0||beat.song>=songs.length)beat.song=0
+// One song is hidden: seven taps on the game's icon in its room, or typing NATAL there.
+const homeOnly=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),songCount=()=>ls.get('salju')?songs.length:openSongs
+if(beat.song<0||beat.song>=songCount())beat.song=0
+// A song kept beside the local server, never part of the site. Its sound is only handed to this computer.
+if(lan)fetch('lokal/lagu.json').then(r=>r.ok?r.json():null).then(S=>{if(!S)return;addSong(S);if(screen==='lobby'&&game===16)renderRules()}).catch(()=>{})
+let tape={lv:-1,buffer:null}
+function tapeOf(lv){if(tape.lv!==lv){const t=tape={lv,buffer:null};fetch('lokal/lagu-'+lv+'.data').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(decode).then(b=>{if(!b)throw 0;t.buffer=b}).catch(()=>{setTimeout(()=>t.lv=-1,3000)})}return tape.buffer}
+let knocks=[],typed=''
+function findSong(){
+ if(screen!=='lobby'||game!==16||guest)return
+ const first=!ls.get('salju');ls.set('salju',1);beat.song=openSongs;ls.set('song',beat.song);knocks=[];typed='';sound('cheer',.4);buzz([40,40,40,40,120]);toast((first?'Lagu rahasia kebuka! ':'')+'❄ '+songs[beat.song].n+' ❄',5000);renderRules()
+}
+$('lobbyIcon').addEventListener('click',()=>{const now=performance.now();knocks=[...knocks.filter(t=>now-t<4000),now];if(knocks.length>=7)findSong()})
 // Games on the shared key set: move, one main key, and up to three extra actions.
 const trio=g=>[2,3,6,9,12,14].includes(g),fresh=g=>[2,3,6,9,12].includes(g)
 const optOf=g=>g===3?{land:war.land,all:war.all??line().length>4,duo:duo(3)}:g===16?{song:beat.song,level:beat.level,speed:beat.speed}:{}
@@ -240,10 +252,10 @@ function renderRules(){
   box.append(h('p','hint',cam.on?'Gambar kamera hanya diolah di laptop ini, tidak direkam atau dikirim.':'Bisa main tanpa HP: ganti ke Kamera, gerakmu dibaca lewat webcam.'))
  }
  if(g===16){
-  const now=infoOf(beat.song);rule('Lagu',now.n,d=>{beat.song=(beat.song+d+songs.length)%songs.length;ls.set('song',beat.song)})
+  const now=infoOf(beat.song);rule('Lagu',now.n,d=>{beat.song=(beat.song+d+songCount())%songCount();ls.set('song',beat.song)})
   rule('Level',levelNames[beat.level],d=>{beat.level=(beat.level+d+3)%3});rule('Kecepatan',String(beat.speed).replace('.',',')+'×',d=>{const a=[.75,1,1.25,1.5,2];beat.speed=a[(a.indexOf(beat.speed)+d+a.length)%a.length]})
   if(!touch&&enabled&&!extra)rule('Tombol',lanes()===7?'7 (S D F Spasi J K L)':'4 (D F J K)',()=>ls.set('lanes',lanes()===7?4:7))
-  box.append(h('p','hint',now.by+', '+now.bpm+' BPM'))
+  box.append(h('p','hint',now.by+', '+now.bpm+' BPM'));if(now.local&&homeOnly)tapeOf(beat.level)
  }
  if(isCourt(g))rule('Bola',chill[g]?'Santai':'Normal',()=>chill[g]=!chill[g])
  if(step2(g)){const n=line().length;rule('Tim',n/2+' lawan '+n/2,d=>{const a=step2(g),m=a.filter(v=>v>=humans().length||v===a.at(-1));size[g]=m[(m.indexOf(n)+d+m.length)%m.length]})}
@@ -591,6 +603,7 @@ setInterval(()=>{
 /* ---------- Keyboard ---------- */
 addEventListener('keydown',e=>{
  if(modal.open)return
+ if(screen==='lobby'&&game===16&&!e.repeat&&/^[a-z]$/i.test(e.key)&&!/INPUT|TEXTAREA/.test(e.target.tagName)){typed=(typed+e.key.toLowerCase()).slice(-5);if(typed==='natal')findSong()}
  if(e.code==='Escape'&&screen==='intro'){e.preventDefault();$('introBack').click();return}
  if(e.code==='Escape'&&screen==='match'){e.preventDefault();pause();return}
  if(screen==='map'&&!narrow()&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.code)){const l=visible(),i=l.indexOf(picked),n=l[(i+(e.code==='ArrowRight'||e.code==='ArrowDown'?1:-1)+l.length)%l.length];pins[n].focus();e.preventDefault();return}
@@ -1004,7 +1017,8 @@ function beatFrame(s,now){
 }
 function beatSound(s,id=round){
  const k=s.song,own=s.p.filter(p=>!p.bot),lost=own.length===1&&own[0].g===3&&s.t-own[0].ga<.5
- songPlay(id+'/'+k+(s.t<0?'':s.practice&&s.t<1?'r':''),arrange(k),s.t,{sound:songs[k]?.v,duck:lost})
+ const t=songs[k]?.local?tapeOf(s.lv):null;if(songs[k]?.local&&!t)return
+ songPlay(id+'/'+k+(s.t<0?'':s.practice&&s.t<1?'r':''),arrange(k),s.t,{sound:songs[k]?.v,duck:lost,tape:t,from0:LEAD})
 }
 function beatFeel(s,i){
  const f=feel;if(f.ev==null||s.evn<f.ev){f.ev=s.evn;return}

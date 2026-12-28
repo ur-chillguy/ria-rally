@@ -48,7 +48,7 @@ HP tanpa giroskop tetap bisa mengayun, lari, dan loncat. Geser dilakukan dengan 
 
 ## Musik Ramein Beat
 
-Lagu bawaan dibuat sendiri: dua lagu asli dan delapan aransemen melodi yang sudah domain publik.
+Lagu bawaan dibuat sendiri: tiga lagu asli (satu tersembunyi) dan delapan aransemen melodi yang sudah domain publik.
 
 ## Main lewat internet
 
@@ -77,6 +77,7 @@ Sumber ada di folder utama dan GitHub Pages menyajikan `docs`. Jalankan `npm run
 | `musik.js` | Lagu latar: satu untuk tiap game, pulau, room, dan podium |
 | `bunyi.js`, `telinga.js`, `sfx.js` | Resep efek suara, posisi kiri dan kanan menurut kamera, pemutar musik, mesin kart, dan suasana |
 | `irama.js` | Lagu dan susunan nada Ramein Beat |
+| `langkah.js` | Cara semua karakter jalan, lari, belok, ngerem, dan mendarat, mengikuti kecepatan aslinya |
 | `badan.js`, `kamera.js` | Lari Rintang lewat webcam: titik badan jadi jalur, loncat, jongkok, dan tempo |
 | `letus.js` | Efek tiap senjata Meriam Ngamuk: petir, api, asap, retakan |
 | `docs/layar.js` | Bingkai horizontal di HP |
@@ -90,4 +91,4 @@ Gunakan proyek dan publishable key Supabase sendiri di `net.js` untuk deployment
 
 Ada 124 tampilan yang diunduh sesuai kebutuhan dari `docs/kits`. Paket ini berisi model dan tekstur dari client yang disediakan pemilik proyek. Hak atas aset pihak ketiga tetap pada pemegang hak masing-masing. Folder data milik sendiri bisa dibuka lewat **Ganti kostum** dan hanya dibaca di perangkat host. Untuk membangun ulang paket, jalankan `python outfits.py` dengan lokasi folder data.
 
-Font Titan One dan Baloo 2 memakai SIL Open Font License, lihat `docs/FONT-LICENSES.txt`.
+Font Titan One dan Baloo 2 memakai SIL Open Font License, lihat `docs/FONT-LICENSES.txt`. Kurva sendi untuk jalan kaki diambil dari [gait-motion](https://github.com/na-bey/gait-motion) (MIT), lihat `docs/GAIT-LICENSE.txt`.

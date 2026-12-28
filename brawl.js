@@ -1,5 +1,6 @@
 // Draws Battle Arena: fighters, weapons, swing trails, impacts and skills. Reads the match, never changes it.
 import * as T from 'three'
+import {Gait} from './langkah.js'
 import {Rig,N,attackPose,statePose,overlay,weaponAt,handBone,joint} from './moves.js'
 import {heroes,shots,info,tie,under} from './battle.js'
 import {VOID,ground} from './maps.js'
@@ -86,16 +87,16 @@ export function react(s,ui,round){
 }
 /* ---------- Fighters ---------- */
 const memo=new Map(),hand=new T.Matrix4,world=new T.Matrix4,big=new T.Matrix4().makeScale(1.36,1.36,1.36),wm=new T.Matrix4,wb=new T.Matrix4,tmp=new Float32Array(N),aim=new Float32Array(N),ghost=new Rig
-const mind=id=>{let o=memo.get(id);if(!o){o={v:null,rig:new Rig,ang:0,w:1,run:0,st:'',since:0,land:0,seed:Math.random()*9,flash:0,hp:100,side:1,hits:0};memo.set(id,o);if(memo.size>40)memo.delete(memo.keys().next().value)}return o}
+const mind=id=>{let o=memo.get(id);if(!o){o={v:null,rig:new Rig,gait:new Gait,ang:0,w:1,sp:0,st:'',since:0,land:0,seed:Math.random()*9,flash:0,hp:100,side:1,hits:0};memo.set(id,o);if(memo.size>40)memo.delete(memo.keys().next().value)}return o}
 export const lookOf=p=>p.hi?heroes[p.hero].look:p.look
 const tint=(o,r,g=r,b=r)=>{const k=r+g*7+b*31;if(o.tint===k)return;o.tint=k;o.mats??=(()=>{const l=[];o.b.traverse(x=>{if(x.isMesh)l.push(x.material)});return l})();for(const m of o.mats)m.color.setRGB(r,g,b)}
 export const untint=o=>{o.b.scale.set(1,1,1);o.b.visible=true;o.blob.scale.setScalar(1);if(o.tint!=null&&o.tint!==39)tint(o,1)}
 const spinJoint=(a,b,k)=>{let d=(b-a)%360;if(d>180)d-=360;if(d<-180)d+=360;return a+d*k}
 const steel=new T.MeshBasicMaterial({vertexColors:true})
 // Moves the costume and hangs the weapon on its hands.
-function wear(K,o,q,hero,v,weight,run,ground,time){
+function wear(K,o,q,hero,v,weight,ground,time,dt,speed,moving,dir){
  q.rig.solve(v,ground);let buf
- const m=o.skin?.(time,run>.5,{overlay:(clips,nb,out)=>buf=overlay(clips,nb,time,run,q.rig,weight,out)});buf=m||buf;o.b.updateWorldMatrix(true,false);world.multiplyMatrices(o.b.matrixWorld,big)
+ const m=o.skin?.(time,false,{overlay:(clips,nb,out)=>{q.gait.go(dt,speed,moving,clips,nb,dir,!moving);return buf=overlay(clips,nb,time,q.gait,q.rig,weight,out)}});buf=m||buf;o.b.updateWorldMatrix(true,false);world.multiplyMatrices(o.b.matrixWorld,big)
  const h=heroes[hero];if(!buf||!o.b.visible)return
  for(const d of h.gear==='tinju'||h.gear==='belati'||h.gear==='pistol'?[1,-1]:[1]){handBone(buf,d,hand);const g=thing(h.gear);g.traverse(x=>{if(x.isMesh)x.material=steel});g.matrixAutoUpdate=false;g.matrix.multiplyMatrices(world,weaponAt(wm,hand,v,d));K.dynamic.add(g)}
 }
@@ -131,13 +132,15 @@ export function fighter(K,s,p,t,dt,viewer){
  if(atk)attackPose(aim,h.st,info(p),p.mt);else statePose(aim,h.st,p.st,p.st==='ko'?2.4-p.tm:p.st==='air'?p.tm:p.st==='out'?.75-p.tm:q.since+q.seed*(p.st==='free'?1:0),{seed:q.hits+(p.st==='free'?q.seed:0),side:q.side,tm:p.tm,vy:p.vy,spin:q.spin,land:q.land})
  const rate=atk?1-Math.exp(-dt*70):1-Math.exp(-dt*(p.st==='hurt'||p.st==='air'?42:18));if(!q.v||q.swapAt!==p.hero){q.v=Float32Array.from(aim);q.swapAt=p.hero}
  for(let i=0;i<N;i++)q.v[i]=i===joint.spin||i===joint.pitch?spinJoint(q.v[i],aim[i],rate):q.v[i]+(aim[i]-q.v[i])*rate
- q.w+=((moving?0:1)-q.w)*(1-Math.exp(-dt*(atk?60:16)));q.run+=((moving?1:0)-q.run)*(1-Math.exp(-dt*16))
+ q.w+=((moving?0:1)-q.w)*(1-Math.exp(-dt*(atk?60:16)))
  let d=(p.angle-q.ang)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;q.ang+=d*(1-Math.exp(-dt*(atk?34:18)))
  const shake=p.hs>0&&['hurt','air','ko','stun'].includes(p.st)?Math.sin(t*160)*.07:0,sq=p.hs>0&&shake?1.1:1
+ // Real speed over the ground sets the pace of the feet.
+ const gx=p.x-(q.px??p.x),gz=p.z-(q.pz??p.z),far2=hypot(gx,gz);q.px=p.x;q.pz=p.z;if(dt>0)q.sp=far2/dt<30?far2/dt:q.sp;const way=far2>.002?Math.atan2(-gx,-gz)-q.ang:0
  o.a.position.set(p.x+shake,f,p.z);o.b.position.y=up+.03;o.b.rotation.set(0,q.ang,0);o.b.scale.set(sq,2-sq,sq);o.blob.visible=!pit&&up>-.1&&up<8;o.blob.scale.setScalar(clamp(1.35-up*.12,.5,1.35))
  const lost=p.st==='ko'&&p.tm<.55||p.y<-9;o.b.visible=!lost&&!(p.inv>.3&&p.st==='free'&&Math.sin(t*42)>.35)
  if(q.flash>0)tint(o,2.7,2.5,2.3);else if(p.st==='ice')tint(o,.62,.95,1.7);else if(p.st==='ko')tint(o,.62,.55,.68);else tint(o,1)
- if(!lost)wear(K,o,q,p.hero,q.v,Math.max(q.w,p.st==='free'?0:.0),q.run,air||p.st==='out'?0:1,t+q.seed)
+ if(!lost)wear(K,o,q,p.hero,q.v,q.w,air||p.st==='out'?0:1,t+q.seed,dt,q.sp,moving,way)
  if(atk&&p.y>-1)ribbon(K,q,p,glow[h.k])
  const c=K.colors[p.i];if(p.st==='out'||lost)return
  const mine=p.i===viewer&&!p.bot;if(!pit){K.disc(c,p.x,f+.045,p.z,1.5,.34);K.ring(c,p.x,f+.055,p.z,1.55);if(mine)K.ring('#fff6e0',p.x,f+.05,p.z,1.78+.06*Math.sin(t*5))}

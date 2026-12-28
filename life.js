@@ -3,6 +3,7 @@ import * as T from 'three'
 import {pose} from './pose.js'
 import {thing} from './models.js'
 import {Troupe,wardrobe,stand} from './troupe.js'
+import {Gait} from './langkah.js'
 const TAU=Math.PI*2,mix=(a,b,u)=>a+(b-a)*u,smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)}
 const hash=(n,s=0)=>{const v=Math.sin(n*127.1+s*311.7)*43758.5453;return v-Math.floor(v)}
 export const heading=(dx,dz)=>Math.atan2(-dx,-dz)
@@ -14,8 +15,8 @@ export function put(r,f,x,z,y,dt,face){
  spot.set(x,y,z).applyMatrix4(f.m)
  const vx=spot.x-r.x,vz=spot.z-r.z,v=r.placed&&dt>0?Math.hypot(vx,vz)/dt:0
  r.x=spot.x;r.y=spot.y;r.z=spot.z;r.placed=true;r.rx=0;r.run=v>.4&&v<14
- r.clock+=r.run?dt*Math.min(1.5,Math.max(.6,v/(r.s*4))):dt
- r.ry=face==null?r.run?turn(r.ry,heading(vx,vz),1-Math.exp(-10*dt)):r.ry:turn(r.ry,face+f.ry,r.fresh?1-Math.exp(-14*dt):1);r.fresh=true
+ r.clock+=dt;r.v=v/r.s;r.dt=dt
+ r.ry=face==null?r.run?turn(r.ry,heading(vx,vz),1-Math.exp(-10*dt)):r.ry:turn(r.ry,face+f.ry,r.fresh?1-Math.exp(-14*dt):1);r.fresh=true;if(r.run)r.way=heading(vx,vz)
 }
 export const person=(s=.82,o=0)=>({x:0,y:0,z:0,ry:0,rx:0,s,clock:o,pose:null,run:false})
 // Passing something around. Contact n belongs to player n % crew, and happens at o.at(n).
@@ -135,7 +136,7 @@ export function life(root){
   for(const f of acts)f(t,dt)
   for(const p of cast){
    if(!p.rig)continue
-   p.born=Math.min(1,p.born+dt*2.5);troupe.row(p.row,p.rig,p.clock,p.run,p.pose)
+   p.born=Math.min(1,p.born+dt*2.5);const busy=p.pose&&(p.pose.t>0||p.pose.jump>.02);(p.gait??=new Gait).go(dt,p.run?p.v:0,p.run&&!(busy&&p.pose.kick),p.rig.clips,p.rig.nb,p.run&&p.pose?p.way-p.ry:0,busy&&!p.run);troupe.row(p.row,p.rig,p.clock,p.gait,p.pose)
    if(p.held){const {arm,grip}=p.held;arm.visible=p.pose!=null&&!p.held.hide;if(p.pose){arm.position.set(p.x,p.y,p.z);arm.rotation.set(p.rx,p.ry,0,'YXZ');arm.scale.setScalar(p.s*smooth(p.born)||.001);grip.position.copy(p.pose.palm);grip.quaternion.setFromUnitVectors(up,p.pose.shaft)}}
   }
   troupe.flush(p=>stand(p.x,p.y,p.z,p.ry,p.s*smooth(p.born||0),p.rx))

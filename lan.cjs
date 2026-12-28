@@ -28,6 +28,11 @@ function page(req,res){
  if(room.test(req.url))return plain(req,res)
  const f=req.url.split('?')[0].slice(1)||'index.html'
  if(f==='address')return res.end('https://'+ip+':'+SAFE)
+ // Files kept only on this computer. Players' phones get the notes; the recording itself never leaves the machine.
+ if(/^lokal\/lagu(\.json|-[012]\.data)$/.test(f)&&fs.existsSync(path.join(__dirname,f))){
+  if(f.endsWith('.data')&&!/^(::1|(::ffff:)?127\.0\.0\.1)$/.test(req.socket.remoteAddress)){res.writeHead(403);return res.end()}
+  res.setHeader('Content-Type',kinds[f.split('.').pop()]);res.setHeader('Cache-Control','no-cache');return fs.createReadStream(path.join(__dirname,f)).pipe(res)
+ }
  if(!files.has(f)){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type',kinds[f.split('.').pop()]+(/html|css|js|json|txt/.test(f)?';charset=utf-8':''));res.setHeader('Cache-Control','no-cache')
  fs.createReadStream(path.join(root,f)).on('error',()=>{res.writeHead(404);res.end()}).pipe(res)

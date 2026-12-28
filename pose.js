@@ -80,7 +80,7 @@ export function pose(p,g){
  else if(g===28){a=off=1.12+.03*wave(9);e=.62;spread=.03}
  else if(g===29){thigh=1.5;knee=-1.5;a=2.7;e=.2;spread=.2+.28*wave(9);off=.6}
  else if(g===30){thigh=1.5;knee=-1.5;a=off=.85+.06*wave(13);e=1.1;torso=.12*wave(1.6);lean=.08}
- const life=g>19,bones=[],body=pivot(0,.66,0,lean,torso)
+ const life=g>19,bones=[],body=pivot(0,.66,0,-lean,torso)
  for(let i of [4,7,8,9,12,13,14,15,16,20,22,23,24])bones[i]=body
  let hand
  for(let sign of [-1,1]){
@@ -100,23 +100,5 @@ export function pose(p,g){
  const palm=axis(side*.211,.518,.01).applyMatrix4(hand).multiplyScalar(1.36)
  const shaft=axis(0,-1,0).transformDirection(hand.clone().multiply(new T.Matrix4().makeRotationY(grip)).multiply(new T.Matrix4().makeRotationX(.27)))
  const foot=axis(side*.08,.12,-.08).applyMatrix4(bones[side===1?17:18]).multiplyScalar(1.36)
- return {bones,foot,palm,shaft,jump,t,side}
-}
-export function blendBones(clip,nb,time,pose,buffer,walk){
- const stride=16*nb,idx=time*30%(clip.length/stride),a=Math.floor(idx)*stride,b=(a+stride)%clip.length,f=idx%1
- for(let i=0;i<stride;i++)buffer[i]=clip[a+i]+(clip[b+i]-clip[a+i])*f
- if(!pose)return buffer
- if(walk){
-  const t=time*30%(walk.length/stride),start=Math.floor(t)*stride,end=(start+stride)%walk.length
-  for(const leg of [5,6,10,11,17,18,25,26]){
-   if(leg>=nb)continue
-   for(let j=leg*16;j<leg*16+16;j++)buffer[j]=walk[start+j]+(walk[end+j]-walk[start+j])*(t%1)
-  }
- }
- const tmp=new T.Matrix4()
- for(let i=0;i<pose.bones.length;i++){
-  if(!pose.bones[i]||i>=nb)continue
-  tmp.fromArray(buffer,i*16).transpose().premultiply(pose.bones[i]).transpose().toArray(buffer,i*16)
- }
- return buffer
+ return {bones,foot,palm,shaft,jump,t,side,kick:g===6||g===7||g===10}
 }

@@ -13,7 +13,8 @@ export function discoShot(s,aspect){
 }
 export function disco(K,scene,s,t,viewer){
  if(!floor){const g=new T.BoxGeometry(1.42,.2,1.42);floor=keep(scene,new T.InstancedMesh(g,new T.MeshBasicMaterial(),96));floor.frustumCulled=false}
- floor.visible=true;const beat=beatOf(s,Math.max(0,s.t)),pulse=1-beat%1,b=Math.floor(beat),d=new T.Object3D,c=new T.Color,set=['#ff4f9a','#ffc531','#30d5c8','#7a5cff']
+ floor.visible=true;const beat=beatOf(s,Math.max(0,s.t)),pulse=1-beat%1,b=Math.floor(beat),d=new T.Object3D,c=new T.Color,snow=infoOf(s.song).secret,set=snow?['#9fe4ff','#ffffff','#ff5a6a','#3fc98a']:['#ff4f9a','#ffc531','#30d5c8','#7a5cff']
+ if(snow)for(let i=0;i<90;i++){const u=(t*(.07+i%5*.012)+i*.618)%1;K.put('ball','#ffffff',((i*7.3)%20)-10+Math.sin(t*.8+i)*.5,9.5*(1-u),((i*3.7)%11)-8,.07+i%4*.03)}
  for(let i=0;i<96;i++){const x=i%12,z=Math.floor(i/12),k=set[(x+z+b)%4];d.position.set((x-5.5)*1.5,-.11,(z-4.6)*1.5);d.updateMatrix();floor.setMatrixAt(i,d.matrix);floor.setColorAt(i,c.set(k).multiplyScalar((x+z+b)%2?.35+.65*pulse:.3))}
  floor.instanceMatrix.needsUpdate=true;floor.instanceColor.needsUpdate=true
  for(const e of [-1,1]){const q=K.model('speaker',e*7.6,0,-3.6,1+.05*pulse);q.rotation.y=-e*.4;const q2=K.model('speaker',e*9.3,0,-1.6,.9+.05*pulse);q2.rotation.y=-e*.6

@@ -1,4 +1,4 @@
-import {blendBones} from './pose.js'
+import {Watcher,dressBones} from './langkah.js'
 import * as T from 'three'
 import {learn,isFace,faceMap} from './wajah.js'
 const unpack=(s,C=Float32Array)=>new C(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer)
@@ -99,9 +99,10 @@ export function custom(p,parent){
   }
   return {...a,dest}
  })
- const buf=new Float32Array(nb*16)
- const wear=(time,move,sportPose)=>{
- let m=sportPose?.overlay?sportPose.overlay(clips,nb,buf):blendBones(clips[move&&!sportPose?1:0],nb,time,sportPose,buf,move&&sportPose&&!sportPose.t?clips[1]:null),offset=0
+ const buf=new Float32Array(nb*16),gait=new Watcher
+ const wear=(time,move,sportPose,pace)=>{
+ let m,offset=0
+ if(sportPose?.overlay)m=sportPose.overlay(clips,nb,buf);else{gait.see(parent,time,move,sportPose,clips,nb,pace);m=dressBones(clips,nb,time,gait,sportPose,buf)}
  for(let {pos,j,w,anchor,dest} of items){
   for(let i=0;i<pos.length/3;i++){
    let x=0,y=0,z=0,a=pos[3*i],b=pos[3*i+1],c=pos[3*i+2]

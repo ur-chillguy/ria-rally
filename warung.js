@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {paint} from './props.js'
 import {pose} from './pose.js'
+import {Gait} from './langkah.js'
 import {play,from} from './sfx.js'
 import {burst,confetti,kick,mood} from './juice.js'
 import {Troupe,stand} from './troupe.js'
@@ -62,7 +63,7 @@ export function guests(scene){
  const cook={row:rows-1,who:null,kit:null};troupe.wear(CHEF,[cook],k=>cook.kit=k);root.add(signboard());scene.add(root);hall={root,troupe,wear,slots,cook};return root
 }
 const nobody=stand(0,-60,0,0,.0001).clone()
-function cast(id,row){const w=hall.wear[id];if(w.n>=EACH)return;const m=w.members[w.n++];m.who=row;if(w.kit)hall.troupe.row(m.row,w.kit,row.time,row.run,row.pose)}
+function cast(id,row,dt=0){const w=hall.wear[id];if(w.n>=EACH)return;const m=w.members[w.n++];m.who=row;if(w.kit){row.gait?.go(dt,row.v,row.v>.25,w.kit.clips,w.kit.nb);hall.troupe.row(m.row,w.kit,row.time,row.gait,row.pose)}}
 /* ---------- Speech bubbles, drawn once per look ---------- */
 const bubbles=new Map
 function heart(x,cx,cy,r,part,c){
@@ -94,14 +95,15 @@ export function service(K,s,t,dt,mine){
  guests();for(const w of Object.values(hall.wear)){w.n=0;for(const m of w.members)m.who=null}
  const far=K.eye.distanceTo(V(0,0,0)),k=clamp(far*.085,1.2,2.6),float=(o,x,y,z,w,h=w)=>{o.scale.set(w,h,1);o.position.set(x,y,z);K.dynamic.add(o);return o},R=seen
  for(const g of s.q){
-  const c=hues[g.c][1],kind=kinds[g.ty],ids=outfits[g.ty],at=s.tb[g.t],e=R[g.id]??={x:g.x,z:g.z,h:g.a||0};e.on=t
+  const c=hues[g.c][1],kind=kinds[g.ty],ids=outfits[g.ty],at=s.tb[g.t],e=R[g.id]??={x:g.x,z:g.z,h:g.a||0,v:0,steps:[]};e.on=t;const ox=e.x,oz=e.z
   // Phones receive thirty states a second; the walk between them is smoothed here.
   const u=1-Math.exp(-18*dt);e.x+=(g.x-e.x)*u;e.z+=(g.z-e.z)*u;if(g.mv||g.st==='bye'){let d=(g.a||0)-e.h;d=Math.atan2(Math.sin(d),Math.cos(d));e.h+=d*(1-Math.exp(-10*dt))}else if(g.st==='line')e.h+=(Math.atan2(Math.sin(-Math.PI/2-e.h),Math.cos(-Math.PI/2-e.h)))*u
+  const gone=Math.hypot(e.x-ox,e.z-oz);if(dt>0&&gone/dt<30)e.v+=(gone/dt-e.v)*(1-Math.exp(-16*dt))
   for(let i=0;i<g.n;i++){
    const id=ids[(i+g.id*g.n)%ids.length],o=t*(.9+i*.13)+g.id*1.7+i*2.3
    if(at){const d=g.n>1?i?1:-1:g.id%2?1:-1,p=face[g.st]||24,mad=g.hp<2&&g.st!=='eat'&&g.st!=='read',q=pose({beat:o,lefty:d>0},i&&p===29?24:p);cast(id,{x:at.x+d*1.02,y:-.36+(mad?Math.abs(Math.sin(t*9))*.05:0),z:at.z,ry:d*Math.PI/2,s:.98,time:o,run:false,pose:q})
     if(g.st==='eat')K.model('menu'+g.f,at.x+d*.36,.86,at.z,.74);else if(g.st==='read')K.model('daftar',at.x+d*.42,.86,at.z,1).rotation.y=d*Math.PI/2;else if(g.st==='bill'&&!i)K.model('bon',at.x,.86,at.z+.1,1.1)}
-   else{const back=V(Math.sin(e.h),0,Math.cos(e.h)),x=e.x+back.x*i*.85,z=e.z+back.z*i*.85,run=!!g.mv||g.st==='bye',mad=g.mad;cast(id,{x:g.st==='line'?e.x-i*.72:x,y:g.st==='line'&&g.hp<2?Math.abs(Math.sin(t*10+i))*.07:0,z:g.st==='line'?e.z:z,ry:e.h,s:1,time:o,run,pose:run?null:pose({beat:o},24)})
+   else{const back=V(Math.sin(e.h),0,Math.cos(e.h)),x=e.x+back.x*i*.85,z=e.z+back.z*i*.85,run=!!g.mv||g.st==='bye',mad=g.mad;cast(id,{x:g.st==='line'?e.x-i*.72:x,y:g.st==='line'&&g.hp<2?Math.abs(Math.sin(t*10+i))*.07:0,z:g.st==='line'?e.z:z,ry:e.h,s:1,time:o,v:e.v,gait:e.steps[i]??=new Gait,pose:run||e.v>.4?null:pose({beat:o},24)},dt)
     K.disc(c,g.st==='line'?e.x-i*.72:x,.05,g.st==='line'?e.z:z,.95,.8);if(mad)K.put('ball','#ff5a3a',x+Math.sin(t*9+i)*.2,2.5+t*2%.5,z,.16)}
   }
   if(g.st==='line'||g.st==='lead')float(bubble(kind.n,c,g.hp,0),e.x-(g.st==='line'?(g.n-1)*.36:0),2.5+k*.3,e.z,k*.86,k*.59)

@@ -2,7 +2,8 @@
 // so each costume is a single draw call however many people wear it.
 import * as T from 'three'
 import {dress,kit,loadHeroes} from './wardrobe.js'
-import {blendBones,pose} from './pose.js'
+import {pose} from './pose.js'
+import {Gait,dressBones} from './langkah.js'
 import {seeded} from './kit.js'
 import {isFace,paintFace} from './wajah.js'
 const coarse=matchMedia('(pointer:coarse)').matches
@@ -41,7 +42,7 @@ const bend=bones=>s=>{
   transformed+=w*vec3(dot(texelFetch(bones,ivec2(b,r),0),p),dot(texelFetch(bones,ivec2(b+1,r),0),p),dot(texelFetch(bones,ivec2(b+2,r),0),p));}
  transformed*=1.36;`)
 }
-const buffer=new Float32Array(48*16)
+const buffer=new Float32Array(48*16),calm=new Gait(0)
 export class Troupe{
  constructor(parent,rows,shadow=true){
   this.parent=parent;this.shadow=shadow;this.data=new Float32Array(WIDE*4*rows);this.sets=[]
@@ -58,8 +59,8 @@ export class Troupe{
    this.parent.add(o);this.sets.push([o,members])
   }).catch(()=>{})
  }
- row(i,{nb,clips},time,run,p){
-  blendBones(clips[+(run&&!p)],nb,time,p,buffer,run&&p&&!p.t?clips[1]:null)
+ row(i,{nb,clips},time,gait,p){
+  dressBones(clips,nb,time,gait||calm,p,buffer)
   for(let b=0,o=i*WIDE*4;b<nb;b++,o+=12)for(let j=0;j<12;j++)this.data[o+j]=buffer[b*16+j]
  }
  flush(matrix){
@@ -78,8 +79,11 @@ export function crowd(parent,spots,seed=3,scale=1){
   m.row=m.mood*PHASES+m.phase;groups[Math.floor(r()*ids.length)].push(m)
  })
  groups.forEach((g,i)=>{if(g.length)t2.wear(ids[i],g,k=>{const n=k.nb===43?0:1;rigs[n]=k;for(const m of g)m.row+=n*rows})})
+ // The strollers share a few steps, at the pace most of them keep.
+ const strolls=rigs.concat([0,1]).map(()=>Array.from({length:PHASES},(_,i)=>new Gait(i/PHASES)));let last=0
  return (t,excite=0)=>{
-  rigs.forEach((k,n)=>{for(let m=0;m<=moods.length;m++)for(let i=0;i<PHASES;i++){const beat=t+i*1.7+m,walk=m===moods.length;t2.row(n*rows+m*PHASES+i,k,beat*(walk?.75:1),walk,walk?null:pose({beat},excite>.45?20:moods[m]))}})
+  const dt=Math.min(.05,Math.max(0,t-last));last=t
+  rigs.forEach((k,n)=>{for(let m=0;m<=moods.length;m++)for(let i=0;i<PHASES;i++){const beat=t+i*1.7+m,walk=m===moods.length;if(walk)strolls[n][i].go(dt,.62,true,k.clips,k.nb);t2.row(n*rows+m*PHASES+i,k,beat,walk?strolls[n][i]:null,walk?null:pose({beat},excite>.45?20:moods[m]))}})
   t2.flush(m=>{
    if(m.walk){const a=m.o+t*m.walk;return stand(m.x+Math.cos(a)*m.rad,m.y||0,m.z+Math.sin(a)*m.rad,m.walk>0?Math.PI-a:-a,m.s)}
    return stand(m.x,(m.y||0)+Math.abs(Math.sin(t*m.f*(1+excite)+m.o))*(.03+excite*.6),m.z,Math.PI+(m.ry||0)+Math.sin(t+m.o)*.2,m.s)

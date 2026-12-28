@@ -24,7 +24,7 @@ function driver(q,o,t,{steer=0,st='ok',happy=false,air=false,throwing=0}={},dt=.
  else if(happy){const w=Math.sin(t*7);Object.assign(v,vec({...sit,lean:-6,nod:-10,ra:176+w*12,rs:16,re:14,la:176-w*12,ls:16,le:14}))}
  else if(air)Object.assign(v,vec({...sit,lean:-8,nod:4,ra:86,la:86,re:12,le:12,look:-steer*26,tilt:steer*9}))
  else if(throwing>0)Object.assign(v,vec({...sit,lean:14,turn:26,ra:120,re:10,rs:10}))
- mix(q.v,v,1-Math.exp(-dt*(st!=='ok'?18:12)));q.rig.solve(q.v,0);o.skin?.(t,false,{overlay:(clips,nb,out)=>overlay(clips,nb,t,0,q.rig,1,out)})
+ mix(q.v,v,1-Math.exp(-dt*(st!=='ok'?18:12)));q.rig.solve(q.v,0);o.skin?.(t,false,{overlay:(clips,nb,out)=>overlay(clips,nb,t,null,q.rig,1,out)})
 }
 const SEAT=[-.29,.3],SIZE=1.08
 // In the lobby everybody waits in their kart.

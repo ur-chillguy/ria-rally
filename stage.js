@@ -313,7 +313,7 @@ const held=new Set,release=new Map
 function player(s,q,t,viewer){
  const g=s.g,p=g===11?{...q,z:q.show}:q,{a,b,skin,blob}=actor(p,p.i,g>=6),team=isTeam(g),c=colors[team?p.i%2:p.i]
  if(p.i===0){held.clear();release.clear()}
- a.position.set(p.x,0,p.z);const down=g===6&&p.slip>0;a.scale.setScalar(g===6?p.sz:1);b.rotation.y=p.angle;b.position.y=p.y+.03+(p.run&&!p.y?.07*Math.abs(Math.sin(t*12)):0)+(g===13?.02:0)
+ a.position.set(p.x,0,p.z);const down=g===6&&p.slip>0;a.scale.setScalar(g===6?p.sz:1);b.rotation.y=p.angle;b.position.y=p.y+.03+(g===13?.02:0)
  blob.visible=p.y>-.1
  const slide=g===11&&p.duck>0&&!p.y,sport=g===5?p.h.length||p.tix.length?pose({beat:t+p.i},28):p.action>0?pose({beat:t},25):null:g===15&&p.st==='got'||g===6&&p.joy>0?pose({...p,action:0,beat:t+p.i},20):g===6&&p.ice>0?pose({beat:0},21):g>=6&&g!==11?pose(p,g):null
  b.rotation.z=p.hit>0?.4:p.fall>0?p.fall*7:0
@@ -342,7 +342,7 @@ function player(s,q,t,viewer){
   }
   if(p.action>0&&sport.t<.55)for(let i=0;i<6;i++){const u=sport.t-i*.03;if(u<0)continue;const m=new T.Mesh(geo.ball,flat(p.power>.72?'#ffb35a':'#ffffff',.5-i*.07));m.scale.setScalar(.2-i*.025);m.position.copy(sport.palm).addScaledVector(sport.shaft,isCourt(g)||g>12?1:.2);m.position.x+=sport.side*i*.13;arm.add(m)}
  }
- skin?.(g===11?(p.d||0)/6.4+p.i*.3:Math.max(0,s.t)+p.i*.3,p.run&&!p.fall&&!slide,sport||undefined)
+ skin?.(g===11?(p.d||0)/6.4+p.i*.3:Math.max(0,s.t)+p.i*.3,p.run&&!p.fall&&!slide,sport||undefined,g===11?p.v:undefined)
  if(p.fall>0)return
  const mine=p.i===viewer&&!p.bot
  disc(c,p.x,.045,p.z,1.5,.34);ring(c,p.x,.055,p.z,1.55);if(mine)ring('#fff6e0',p.x,.05,p.z,1.75+.06*Math.sin(t*5))
